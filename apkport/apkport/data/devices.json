@@ -1,0 +1,45 @@
+{
+  "_comment": "Perfis sao apenas PADROES para planejar no PC. No aparelho, tools/probe-console.sh mede o SoC, o painel, o libmali e o userland armhf de verdade e esses valores vencem.",
+  "profiles": {
+    "generic": {
+      "aliases": ["auto", "any"],
+      "tier": "mid",
+      "gpu": "desconhecida",
+      "armhf_userland": "probe"
+    },
+    "rk3326": {
+      "aliases": ["r36s", "rg351", "rgb10", "odroid-go-advance", "oga"],
+      "cpu": "4x Cortex-A35",
+      "gpu": "Mali-G31 MP2 (Bifrost)",
+      "gles": "3.2",
+      "ram_mb_typical": 1024,
+      "tier": "low",
+      "panels": ["640x480", "480x320", "854x480", "720x720"],
+      "armhf_userland": "probe"
+    },
+    "rk3566": {
+      "aliases": ["rg353", "rg503", "rgb30", "rk2023", "rgb20pro", "x55"],
+      "cpu": "4x Cortex-A55",
+      "gpu": "Mali-G52 2EE (Bifrost)",
+      "gles": "3.2",
+      "ram_mb_typical": 1024,
+      "tier": "mid",
+      "panels": ["640x480", "960x544", "720x720", "1280x720"],
+      "armhf_userland": "probe"
+    },
+    "rk3562": {
+      "aliases": ["rg52mini", "rg552mini", "rg43v", "rg43h", "rg43vpro"],
+      "cpu": "4x Cortex-A53",
+      "gpu": "Mali-G52 2EE (Bifrost)",
+      "gles": "3.2",
+      "tier": "mid",
+      "panels": ["720x1280 (vertical, RG52 Mini)", "1024x768 (RG43V Pro)"],
+      "armhf_userland": "probe",
+      "known_fixes": [
+        "Ports que embutem libMali.so: trocar pelo Mali do firmware (ex.: libmali-bifrost-g52-g29p1.so). display.mali=firmware faz isso.",
+        "RG52 Mini tem painel vertical 720x1280: usar glibc/SDL2/ALSA do sistema para a imagem nao ficar deitada. display.rotate=auto faz isso."
+      ]
+    }
+  },
+  "unknown_soc_note": "rk3523 nao e um SoC conhecido de portateis; se o aparelho for outro (ex.: rk3326), o probe no aparelho informa o SoC real."
+}

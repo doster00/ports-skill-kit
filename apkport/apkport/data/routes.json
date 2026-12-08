@@ -1,0 +1,259 @@
+{
+  "engine_to_route": {
+    "unity": "unity",
+    "gamemaker": "gamemaker",
+    "godot": "godot",
+    "love": "love",
+    "native-activity": "so_loader",
+    "sdl": "so_loader",
+    "cocos2dx": "so_loader",
+    "unreal": "so_loader",
+    "defold": "so_loader",
+    "solar2d": "so_loader",
+    "native-jni": "so_loader",
+    "xamarin-monogame": "unsupported",
+    "renpy": "unsupported",
+    "libgdx": "unsupported",
+    "flutter": "unsupported",
+    "html5": "unsupported",
+    "rpgmaker-mv": "unsupported",
+    "adobe-air": "unsupported",
+    "java-only": "unsupported"
+  },
+  "routes": {
+    "unity": {
+      "backend": "portmaster-unity",
+      "source": "https://github.com/wild1walker/portmaster-unity",
+      "effort": "low",
+      "summary": "O player Android do proprio jogo (libmain/libunity/libil2cpp ou Mono) carregado no Linux por ua_host/ua_host64. Nada e convertido.",
+      "binaries": [
+        "ua_host64 (arm64-v8a)",
+        "ua_host (armeabi-v7a, precisa de userland armhf)"
+      ],
+      "knobs": {
+        "render.width/height": "UA_RENDER_SIZE=<w>x<h>",
+        "render.scale": "UA_RENDER_SCALE",
+        "render.aspect": "UA_ASPECT=<w>:<h>",
+        "render.fps": "UA_FRAME_RATE (android | desktop | numero)",
+        "quality.level": "UA_QUALITY (tetos de MSAA/luzes/sombras em tempo de execucao)",
+        "quality.texture_scale": "sem efeito nesta rota (as texturas sao as do APK)"
+      },
+      "steps": [
+        {
+          "id": "check",
+          "where": "pc",
+          "desc": "Relatorio da build sem escrever nada",
+          "cmd": [
+            "cd {backend}/convert && python -m pmunity apk {apk} out/ --dry-run --json"
+          ]
+        },
+        {
+          "id": "port",
+          "where": "pc",
+          "desc": "Gerar o port (launcher + setup BYO-APK)",
+          "cmd": [
+            "cd {backend}/convert && python -m pmunity port check {apk}",
+            "cd {backend}/convert && python -m pmunity port new <portname> --data {apk}"
+          ]
+        },
+        {
+          "id": "overlay",
+          "where": "pc",
+          "desc": "Aplicar a camada apkport (conf/apkport.ini -> port.env, probe do console, Mali do firmware)",
+          "cmd": [
+            "python -m apkport scaffold {apk} --name <portname> --out <dir>"
+          ]
+        },
+        {
+          "id": "device",
+          "where": "device",
+          "desc": "Copiar para ports/, por o APK em gamedata/ e iniciar; ler log.txt",
+          "cmd": []
+        }
+      ]
+    },
+    "gamemaker": {
+      "backend": "gmloader-next",
+      "source": "https://github.com/JohnnyonFlame/gmloader-next",
+      "effort": "low",
+      "summary": "libyoyo.so do APK carregado por gmloadernext.aarch64 com gmloader.json.",
+      "binaries": [
+        "gmloadernext.aarch64",
+        "lib/ (redist do gmloader-next)"
+      ],
+      "knobs": {
+        "render.*": "sem efeito: a resolucao interna e do jogo (application_surface); o loader escala para o painel",
+        "quality.texture_scale": "sem efeito direto; em jogos com bytecode da para reempacotar texturas com UndertaleModTool no setup",
+        "gmloader.json": "disable_extensions, disable_depth, disable_texhack, force_platform, show_cursor"
+      },
+      "steps": [
+        {
+          "id": "scaffold",
+          "where": "pc",
+          "desc": "Gerar o port com gmloader.json",
+          "cmd": [
+            "python -m apkport scaffold {apk} --name <portname> --out <dir>"
+          ]
+        },
+        {
+          "id": "runtime",
+          "where": "pc",
+          "desc": "Copiar gmloadernext.aarch64 e a pasta lib/ para runtime/",
+          "cmd": []
+        },
+        {
+          "id": "device",
+          "where": "device",
+          "desc": "APK em gamedata/; o setup renomeia para game.port",
+          "cmd": []
+        }
+      ]
+    },
+    "godot": {
+      "backend": "portmaster-runtime-godot",
+      "source": "runtimes frt_*/godot_* do PortMaster",
+      "effort": "low",
+      "summary": "O projeto (assets/ do APK ou .pck no OBB) roda no runtime Godot do PortMaster; nenhuma lib do APK e usada.",
+      "binaries": [],
+      "knobs": {
+        "render.width/height": "--resolution <w>x<h>",
+        "render.scale": "aplicado sobre o painel e passado em --resolution",
+        "quality.*": "sem efeito generico (depende das opcoes do proprio jogo)"
+      },
+      "steps": [
+        {
+          "id": "scaffold",
+          "where": "pc",
+          "desc": "Gerar o port; ajustar runtime.name para a versao Godot do jogo",
+          "cmd": [
+            "python -m apkport scaffold {apk} --name <portname> --out <dir>"
+          ]
+        },
+        {
+          "id": "device",
+          "where": "device",
+          "desc": "APK em gamedata/; o setup extrai assets/ para game/",
+          "cmd": []
+        }
+      ]
+    },
+    "love": {
+      "backend": "portmaster-runtime-love",
+      "source": "runtime love_11.5 do PortMaster",
+      "effort": "low",
+      "summary": "assets/game.love roda no runtime LOVE do PortMaster.",
+      "binaries": [],
+      "knobs": {
+        "render.*": "sem efeito generico (conf.lua do jogo)",
+        "quality.*": "sem efeito generico"
+      },
+      "steps": [
+        {
+          "id": "scaffold",
+          "where": "pc",
+          "desc": "Gerar o port",
+          "cmd": [
+            "python -m apkport scaffold {apk} --name <portname> --out <dir>"
+          ]
+        },
+        {
+          "id": "device",
+          "where": "device",
+          "desc": "APK em gamedata/; o setup extrai game.love",
+          "cmd": []
+        }
+      ]
+    },
+    "so_loader": {
+      "backend": "nextos-so-loader",
+      "source": "https://github.com/OlhaGatito/AI-Port-Arm (nextos_ports_android-master) / https://github.com/NextOs-Ports",
+      "effort": "high",
+      "summary": "Loader ELF proprio por jogo: so_util + shims de EGL/OpenSLES/JNI/android. O scaffolder classifica os imports; os UNKNOWN e as respostas JNI sao trabalho manual.",
+      "binaries": [
+        "<portname>.aarch64 (compilado por voce)"
+      ],
+      "knobs": {
+        "render.width/height/scale": "APKPORT_RENDER_W/H/SCALE lidos por runtime-src/apkport_cfg.h (tamanho do surface/FBO)",
+        "render.fps": "APKPORT_FPS (limite no loop de frames)",
+        "quality.texture_scale": "APKPORT_TEXTURE_SCALE: hook de glTexImage2D em apkport_cfg.h reduz texturas RGBA/RGB nao comprimidas",
+        "quality.level": "APKPORT_QUALITY (o adapter decide o que fazer)"
+      },
+      "steps": [
+        {
+          "id": "inventory",
+          "where": "pc",
+          "desc": "Imports e pontos de entrada",
+          "cmd": [
+            "python -m apkport analyze {apk} --json"
+          ]
+        },
+        {
+          "id": "scaffold-loader",
+          "where": "pc",
+          "desc": "Esqueleto do loader com imports classificados",
+          "cmd": [
+            "bash {backend}/nextos_ports_android-master/tools/new-port.sh {apk} <portname>"
+          ]
+        },
+        {
+          "id": "wire",
+          "where": "pc",
+          "desc": "Ordem: relocacoes -> construtores -> JNI_OnLoad -> create -> frames -> audio -> input -> saves",
+          "cmd": []
+        },
+        {
+          "id": "build",
+          "where": "pc",
+          "desc": "Compilar (glibc <= 2.30) e auditar",
+          "cmd": [
+            "bash {backend}/nextos_ports_android-master/tools/build-port.sh ports/<portname> gles2"
+          ]
+        },
+        {
+          "id": "package",
+          "where": "pc",
+          "desc": "Empacotar no layout PortMaster com a camada apkport",
+          "cmd": [
+            "python -m apkport scaffold {apk} --name <portname> --out <dir>"
+          ]
+        }
+      ]
+    },
+    "unsupported": {
+      "backend": null,
+      "effort": "n/a",
+      "summary": "Sem rota de loader nativo para esta engine a partir do APK.",
+      "knobs": {},
+      "steps": [],
+      "alternatives": [
+        "Versao de PC do jogo (se voce tiver): port nativo, box64 ou Wine"
+      ]
+    }
+  },
+  "alternatives_by_engine": {
+    "libgdx": [
+      "libGDX e Java: use o .jar desktop do jogo com um JRE aarch64 (varios ports do PortMaster fazem assim)"
+    ],
+    "java-only": [
+      "Jogo todo em Java/dex: sem rota; procure uma versao desktop"
+    ],
+    "xamarin-monogame": [
+      "MonoGame/FNA: portar a partir da build desktop com FNA + runtime mono do PortMaster"
+    ],
+    "renpy": [
+      "Ren'Py: usar a build desktop (os scripts .rpy/.rpyc sao os mesmos) com um runtime Ren'Py aarch64"
+    ],
+    "html5": [
+      "HTML5/Cordova: sem rota a partir do APK"
+    ],
+    "rpgmaker-mv": [
+      "RPG Maker MV/MZ: sem rota de loader; existem players alternativos de www/ fora do escopo desta ferramenta"
+    ],
+    "flutter": [
+      "Flutter: sem rota a partir do APK"
+    ],
+    "adobe-air": [
+      "Adobe AIR: sem rota a partir do APK"
+    ]
+  }
+}

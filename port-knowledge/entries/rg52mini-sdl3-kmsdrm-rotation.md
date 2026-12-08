@@ -1,0 +1,9 @@
+# Painel DSI em retrato com jogo em paisagem no RG52 Mini
+
+Verifique no log do launcher o conector DRM, o modo físico e qual backend está rodando. No RG52 Mini o painel interno costuma anunciar 720×1280, enquanto o jogo deve renderizar a 1280×720. O SDL3/KMSDRM informa a orientação como uma propriedade do display; a aplicação ainda precisa transformar as coordenadas ou o quadro. [Documentação do SDL3](https://wiki.libsdl.org/SDL3/SDL_GetDisplayProperties)
+
+Para um port cujo SDL3 está incorporado e apresenta via GLES, há um precedente local em `<ports>/rg52rot`: preservar o modo físico do DRM, expor a dimensão lógica ao jogo e girar a imagem na apresentação EGL. Teste somente no painel interno alvo. Em um binário com `glBindFramebuffer` e `glGetIntegerv` importados diretamente, verifique os símbolos ELF: o shim original tratava os endereços obtidos por `dlsym`/`eglGetProcAddress`, e o WiiCompiled também exige cobrir as duas chamadas diretas.
+
+O launcher VGX de `<ports>/nsmbw-recomp` teve a seleção de rotação validada com modos simulados. A imagem, o sentido do giro e a apresentação no Mario ainda precisam de confirmação no aparelho. Consulte o `STATUS.md` do port para a revisão testada e a reversão. Para uma rota Vulkan ou SDL2 do sistema, verifique o mecanismo de rotação próprio da rota antes de reutilizar esse shim.
+
+Um port com DRM próprio pode misturar chamadas diretas e funções buscadas por `dlsym`. No NFS Carbon, `readelf` mostra `drmModeGetConnector` e `drmModeSetCrtc` como imports diretos e o binário resolve GBM/EGL/GLES em tempo de execução. Exporte esses dois símbolos no preload para apresentar 1280×720 ao jogo, devolver 720×1280 ao CRTC e preservar o modo original lido para restauração. `drmModeAddFB` usa as dimensões do buffer GBM físico nesse build. O teste com DRM simulado e Mesa confirmou o giro de 270° por leitura de pixels. O painel físico ainda precisa ser verificado. Consulte `<ports>/nfsc-carbon-fix/STATUS.md`.
