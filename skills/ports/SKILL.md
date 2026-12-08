@@ -18,8 +18,10 @@ Resolva a fase atual com evidência reproduzível, preservando o jogo do usuári
    (modelo em `tools/handheld/STATUS.template.md`). Anote backend, origem dos dados, aparelho, firmware e objetivo observável.
    Sintoma conhecido: `port-knowledge/INDEX.md` primeiro.
 3. **Rota** (`port-knowledge/ROUTES.md`), em resumo:
-   - APK: `<kit>/apkport/AGENTS.md`, `analyze` e `plan` a partir de `apkport/`. `blocked`: mostre blockers/alternatives e pare
-     essa rota, sem `--force`. PairIP/licensecheck é **aviso**, não bloqueio (distribuímos só a estrutura).
+   - APK: `<kit>/apkport/AGENTS.md`; **sempre** `analyze` e `plan` antes de escolher ferramenta, com o `.xapk`/`.apks` inteiro
+     (o APK base sozinho não tem as `.so` e sai "java-only"). A rota de Unity depende da ABI: só `armeabi-v7a` → pmunity
+     (`ua_host` armv7); com `arm64-v8a` → portgen (`unity6-gles3`/`dtr-loader`), pmunity como reserva. `blocked`: mostre
+     blockers/alternatives e pare essa rota, sem `--force`. PairIP/licensecheck é **aviso**, não bloqueio (distribuímos só a estrutura).
    - Unity de PC: pmunity (`port check` → doador → `port new`); armadilhas em `entries/unity-pmunity-armadilhas.md`.
    - Switch: `tools/switch/swpkg.py` (build-id, bss, serviços, imports). OpenGL → runtime NextOS/20XX; NVN → carregador
      T2 (NVN→GLES, preferido no R36S) ou DroidPlay (NVN→Vulkan). Antes de traduzir shader, procure o fonte embutido no `.NVN`

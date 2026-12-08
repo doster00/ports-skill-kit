@@ -8,6 +8,7 @@ Versão publicável (sem dados): `<repositório de ports do autor>/ports/<nome>`
 
 | Jogo | Pasta | Rota | Console | Estado |
 |---|---|---|---|---|
+| Apple Knight 2 | — | XAPK 2.1.5 (APKPure), Unity 6000.5.4f1 IL2CPP **só armeabi-v7a**, Burst, Coherence (rede), PairIP + CHECK_LICENSE (aviso) | — | 08/12/2026: só analisado. `apkport plan` com o .xapk → pmunity (portgen exige arm64). Riscos: userland armhf, rota armv7 só na tag `last-armhf`, possível exigência de internet (Coherence), Unity 6 + IL2CPP armv7 nunca testado por nós. Uma IA externa gerou um port pelo pmunity (rota correta) |
 | BALL x PIT | `ballxpit` | APK 1.308 repack APKVISION, Unity 6000.0.62f1 IL2CPP arm64, FMOD; rota `unity6-gles3` | R36S | 06/12: port gerado (portgen, 30 fps) e validado localmente, `dist/ballxpit-port.zip` sem dados do jogo; teste 1 no R36S: primeiro quadro 3,7 s, 10–16 fps, morre em ~110 s com swap esgotado + SIGSEGV em libfmod (sem queda RenderGraph); capturas pretas. Próximo: reduzir RAM ou testar no RG43H |
 | Poly Bridge 3 | `polybridge3` | PC 1.5.10 (ISO Steam com crack); APK 1.1.8 Unity 2022.3.62f2 IL2CPP ARM64 | RG43H | 03/12: análise local. ISO com DLL Steam substituta e APK com PairIP/CHECK_LICENSE; rotas encerradas para esses arquivos. Build oficial de PC a avaliar |
 | Aggelos | `aggelos` | Switch (OpenGL NVIDIA) sobre runtime NextOS | RG43H, R36S | **jogável no RG43H** (confirmado); detalhe na linha de Aggelos abaixo e no STATUS |

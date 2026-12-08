@@ -140,7 +140,10 @@ Depois do `scaffold`, percorra `todo` do JSON de saída até esvaziar, rode `val
 ## Onde obter os backends
 
 - portmaster-unity: https://github.com/wild1walker/portmaster-unity (`runtime/build.sh`, `ARCH=arm64`).
-  Para Unity prefira gerar o port com `pmunity port new <nome> --data <apk>` e use o `apkport` para
+  Qual gerador de Unity: siga o `plan`. APK só `armeabi-v7a` (Mono ou IL2CPP) → pmunity (`ua_host` armv7, tag
+  `last-armhf`); IL2CPP com `arm64-v8a` → portgen (`unity6-gles3` ≥2022, `dtr-loader` ≤2021), pmunity como reserva.
+  Passe sempre o `.xapk`/`.apks` inteiro: o APK base sozinho não traz as `.so`.
+  Para gerar pelo pmunity use `pmunity port new <nome> --data <apk>` e o `apkport` para
   análise, validação e diagnóstico; ou copie `ua_host64` para `runtime/` e use o launcher do `apkport`.
 - gmloader-next: https://github.com/JohnnyonFlame/gmloader-next
 - Base de loaders `.so` (NextOS): https://github.com/OlhaGatito/AI-Port-Arm e https://github.com/NextOs-Ports
