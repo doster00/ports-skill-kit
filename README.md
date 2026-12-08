@@ -4,7 +4,7 @@ Skill para agentes de código (Claude Code, Codex ou outro que leia `AGENTS.md`)
 Android, PC, Switch e GameMaker/Unity para consoles portáteis Linux ARM (R36S, RG43H, RG43V, RG52 Mini e afins, com
 dArkOS/ArkOS e PortMaster). Junto vem a base de lições que a skill consulta e as ferramentas que ela manda usar.
 
-Autor do kit: **doster00**. Ferramentas e projetos de terceiros citados aqui têm os autores listados em [CREDITOS.md](CREDITOS.md).
+Autor do kit: **doster00**. Licença: código GPL-3.0-or-later, textos CC BY-SA 4.0 ([LICENCAS.md](LICENCAS.md)). Ferramentas e projetos de terceiros citados aqui têm os autores listados em [CREDITOS.md](CREDITOS.md).
 
 Gerado em 08/12/2026 a partir da base de trabalho do autor. Os caminhos foram trocados por relativos; `<ports>/<jogo>` indica a
 pasta de um port do autor, que não vem no kit (as entradas da base explicam o que importa sem ela).
