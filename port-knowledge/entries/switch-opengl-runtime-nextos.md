@@ -1,5 +1,13 @@
 # Jogo de Switch com OpenGL da NVIDIA sobre o runtime NextOS: o que adaptar
 
+> **Procedência (10/12/2026):** o runtime NextOS só vale se vier de fonte
+> distribuída pelo autor. Código de adaptador que só existe dentro de um port
+> de terceiro é **descartado** — não use, não copie, não compile, não
+> distribua; crie o runtime do zero a partir de documentação pública e
+> comportamento observado. Ver `procedencia-codigo.md`. As lições técnicas
+> abaixo continuam válidas para qualquer runtime desta rota, seja ele
+> distribuído pelo autor ou criado do zero.
+
 Medido no Aggelos (Clickteam, 02/12/2026, RG43H/Mali-G52 g29p1). Projeto: `<ports>/aggelos` (STATUS.md).
 
 ## Método

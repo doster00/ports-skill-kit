@@ -81,6 +81,8 @@ correções que cresce a cada jogo.
 ## Limites
 
 - Nada de jogo vai para o git ou para o zip (APK, OBB, `libil2cpp.so`, `game.droid`...).
-- PairIP e licença do Google Play aparecem como aviso. A ferramenta não contorna nenhum dos dois.
+- PairIP e licença do Google Play aparecem como aviso. A ferramenta não os usa como parada automática
+  (a regra antiga de parar o port foi revogada em 10/12/2026); o sinal é registrado e o caminho técnico
+  é avaliado pelos méritos dele.
 - Correções específicas de um jogo (patch de assembly, Cecil, shader) não viram regra automática.
   Elas entram em `references.json` como referência para um humano.

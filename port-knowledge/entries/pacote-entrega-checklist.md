@@ -2,7 +2,7 @@
 
 - **Escopo:** guia do Mega (PC → ARM Linux, rev. 17/11/2026; R36S, RG351P; ArkOS4Clone, dArkOS e variantes, AmberELEC,
   muOS, ROCKNIX, Knulli). Vale para qualquer port que vá para outra pessoa. Complementa as regras do `AGENTS.md` do hub,
-  como BYO-DATA, crédito doster00 e não contornar proteção.
+  como BYO-DATA, crédito doster00 e regra de licença/PairIP revogada em 10/12/2026 — registrar o sinal como diagnóstico, sem parada automática.
 - **Como reconhecer:** "não aparece log", o jogo trava ao sair no muOS, um helper quebra com `LD_LIBRARY_PATH`, o
   caminho `/roms2/ports` não é achado, a nova versão perde o save ou o README promete opção que não existe.
 - **Launcher e ambiente:**

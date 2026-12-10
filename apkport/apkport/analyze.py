@@ -404,9 +404,9 @@ def _flags(r):
     for why in r.get("repack", []):
         add("warn", "repack", why + ": confirme a reproducao com uma copia original")
     if "anti-piracy" in r["java_dependencies"]:
-        add("warn", "anti-piracy", "Classe AntiPiracy no dex: se o jogo parar numa verificacao, pare o port (nao contornar).")
+        add("warn", "anti-piracy", "Classe AntiPiracy no dex: se o jogo parar numa verificacao, registre o sinal e avalie o caminho tecnico (a regra antiga de parar o port foi revogada em 10/12/2026).")
     if "com.android.vending.CHECK_LICENSE" in r["manifest"].get("permissions", []):
-        add("warn", "check-license", "O manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar).")
+        add("warn", "check-license", "O manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, registre o sinal e avalie o caminho tecnico (a regra antiga de parar o port foi revogada em 10/12/2026).")
     if "pairip" in ids or "pairip-licensecheck" in r["java_dependencies"] or "pairip" in r["java_dependencies"]:
         add("warn", "pairip", "Protecao pairip detectada: o lado Java/dex nao roda no port e um loader da .so pode falhar; "
                                "rotas que usam so os dados do jogo com um motor proprio nao dependem dela.")

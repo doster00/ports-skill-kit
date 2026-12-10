@@ -27,6 +27,13 @@ ROUTE_RUNTIME = {
     "godot": [], "love": [],
     "so_loader": ["runtime/{name}.aarch64"],
 }
+
+
+def _route_runtime(route, abis):
+    """Runtime esperado por rota e ABI: APK so com 32 bits usa ua_host, nao ua_host64."""
+    if route == "unity":
+        return ["runtime/ua_host"] if "arm64-v8a" not in abis else ["runtime/ua_host64"]
+    return ROUTE_RUNTIME.get(route, [])
 INI_TEXT = """; apkport.ini - ajustes do port. Edite e abra o jogo de novo. Linhas com ; sao comentarios.
 
 [render]
@@ -160,7 +167,7 @@ def scaffold(report, plan, out, name=None, title=None, porter="apkport", runtime
             else:
                 shutil.copy2(src, dst)
             copied.append(f)
-    missing = [p.format(name=name) for p in ROUTE_RUNTIME.get(route, [])
+    missing = [p.format(name=name) for p in _route_runtime(route, abis)
                if not os.path.exists(os.path.join(game, p.format(name=name)))]
 
     arch = ["aarch64"] if "arm64-v8a" in abis or route in ("godot", "love") else ["armhf"]
@@ -183,7 +190,8 @@ def scaffold(report, plan, out, name=None, title=None, porter="apkport", runtime
     _write(os.path.join(root, "README.md"), _readme(title, name, plan, missing))
     todo = _todo(report, plan, name, missing)
     _write(os.path.join(root, "PORT_PLAN.json"),
-           json.dumps({"plan": plan, "analysis": report, "todo": todo}, indent=1, ensure_ascii=False) + "\n")
+           json.dumps({"plan": plan, "analysis": report, "todo": todo,
+                       "runtime_files": _route_runtime(route, abis)}, indent=1, ensure_ascii=False) + "\n")
     return {"port_dir": root, "portname": name, "script": script + ".sh", "route": route,
             "runtime_copied": copied, "runtime_missing": missing, "todo": todo}
 

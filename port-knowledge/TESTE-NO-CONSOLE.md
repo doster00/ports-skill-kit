@@ -1,5 +1,23 @@
 # Testar no console por SSH sem atrapalhar
 
+## Teste que se restaura sozinho (regra)
+
+**Todo teste tem limite de tempo próprio e restaura o EmulationStation sozinho,
+no próprio console, mesmo se o SSH ou o túnel caírem.** Nunca dependa do SSH
+para trazer o menu de volta. Lance desacoplado (`systemd-run` com `timeout`),
+com a restauração do ES garantida no console (launcher que relança o ES ao sair
+ou unidade com `ExecStopPost` religando o ES). Verifique a restauração depois
+de saída limpa **e** depois de timeout forçado. Arquivo vazio `keepes` na pasta
+do port desliga o fechar/reabrir do ES. Detalhe e casos medidos:
+`entries/teste-auto-restauracao.md`.
+
+## Meça o gargalo antes de trocar configuração
+
+Nomeie o gargalo com números (tempo por quadro e sua divisão, RAM, RSS, thread
+que satura, temperatura) antes de mudar qualquer ajuste; uma variável por vez,
+contra a última configuração estável. Lentidão que não muda com a resolução não
+é custo de render. Ver `entries/teste-auto-restauracao.md`.
+
 ## Antes
 - Pergunte se o console está livre (o usuário pode estar jogando). Nunca reinicie o ES sem avisar.
 - Do Windows: `plink`/`pscp` (PuTTY) ou `paramiko` em Python; do WSL: `ssh`/`sshpass`. Scripts longos vão em arquivo `.sh`

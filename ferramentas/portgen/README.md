@@ -43,9 +43,13 @@ Unity com Mono, jogos só de 32 bits e outros motores são recusados.
 
 ## Proteções
 
-PairIP bloqueia a geração. Nomes de APK modificado e bibliotecas associadas a repacks aparecem como avisos para identificar a origem durante o teste.
-`CHECK_LICENSE` e bibliotecas de licença geram só um aviso, porque nem todo jogo as usa de verdade.
-Se o jogo parar numa verificação de licença, pare o port.
+PairIP, `CHECK_LICENSE` e bibliotecas de licença aparecem como **avisos**, não
+como bloqueio: nem todo jogo as usa de verdade, e o lado Java/dex não roda no
+loader. Se o jogo parar numa verificação de licença, registre o sinal exato
+(ver `port-knowledge/entries/protecao-e-licenca.md`) e avalie o caminho técnico
+pelos méritos dele — a regra antiga de parar o port foi revogada pelo dono do
+kit em 10/12/2026. Nomes de APK modificado e bibliotecas associadas a repacks
+aparecem como avisos para identificar a origem durante o teste.
 
 ## Depois de gerar
 
