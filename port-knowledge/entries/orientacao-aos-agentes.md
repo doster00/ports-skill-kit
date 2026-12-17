@@ -39,12 +39,6 @@ Comporte-se assim:
 8. **Segue a regra primária: faz todo o esforço possível para o jogo rodar.**
    Não pares no primeiro bloqueio. Analisa onde está o gargalo, ataca aquele
    ponto, mede de novo.
-9. **Segue a regra de procedência do NextOS, sem exceções.** Código só vale se
-   foi distribuído pelo autor/fonte oficial. Código que só existe dentro de um
-   port de terceiro é descartado — não uses, não copies, não compiles, não
-   distribuas. Nesse caso, tenta criar o motor/runtime do zero a partir de
-   documentação pública e comportamento observado. Se não for viável, diz isso
-   com evidência.
-10. **Nunca commites ou fazes push sem a aprovação do dono do kit para aquela
+9. **Nunca commites ou fazes push sem a aprovação do dono do kit para aquela
     mudança específica.** Nunca distribuas dados de jogo, APK, OBB, saves,
     chaves do console ou credenciais.

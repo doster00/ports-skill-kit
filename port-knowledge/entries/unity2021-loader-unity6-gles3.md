@@ -25,3 +25,17 @@
   `jniGetEnv`/`_JavaVM::GetEnv` com x0=0), some também `DTR_JNI_ONLOAD=libX.so`. Com as duas, o framework HandyGames iniciou.
 - Asset pack guardado pelo repack como zip dentro do APK (`assets/cr.txt` → `files/assetpacks/<pack>/<v>/<v>/assets/`):
   o `setup.py` do Battle Chasers achata para `assets/` do APK mesclado.
+
+## Unity 2022.3 com portão Crunchyroll e lib de mod (Metal Slug Tactics, 16/12/2026)
+- FMOD em APK 2022.3 carrega sozinho pelo adaptador (`nx_load(libfmod.so)`, `AudioDevice do FMOD -> SDL`): **não** precisa de preload.
+- `DTR_LOAD_LIBS` e `DTR_JNI_ONLOAD` separam por **vírgula** (`a.so,b.so`); com espaço vira um nome só ("ausente").
+- `DTR_NOOP` sem namespace não acha classe que tem namespace e não avisa: use `Ns.Classe::Metodo:n` (ex.: `CRArcadeDemo.IAPManager::InitializePurchasing:0`).
+  Ele é aplicado na troca de quadro; serve para `Awake` de cena carregada depois dos primeiros quadros.
+- Exceção no `Awake` (aqui o `GoogleBillingClient` nulo) corta o resto do `Awake` e o jogo fica parado no splash sem erro visível.
+  Alternativa a testar: `ST_NONNULL_OBJECT_FALLBACK=1` (DREDGE).
+- `/proc/self/maps` com este loader: antes da imagem carregada de cada `.so` há uma visão `r--p 00000000` do arquivo inteiro.
+  Quem pega a 1.ª linha como base (menus de mod com And64InlineHook) engancha a cópia errada. O adaptador do Metal Slug Tactics
+  filtra isso com `DTR_MAPS_FILTER=1` (`ports/metal slug tactics/portgen/.../adapter/dtr-adapter.c`, `fopen`). Neste jogo não resolveu o splash.
+- Il2CppDumper 6.7.46 (net7) roda com .NET 11 usando `DOTNET_ROLL_FORWARD=Major`; aceita metadata v31 (2022.3).
+- Script de teste por SSH com captura e saída limpa: `ports/metal slug tactics/scripts/msttest.sh`. O processo do jogo é
+  `ld-linux-aarch64.so.1 ... unity6-gles3`, não `dtr-loader`: matar pelo nome errado deixa o jogo vivo e o ES sobe preto (pageflip -16).

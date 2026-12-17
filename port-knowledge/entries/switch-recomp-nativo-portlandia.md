@@ -3,7 +3,7 @@
 Família de Switch em console Linux ARM usada pela NextOS (Terminator 2D, Momodora, Mega Man, Animal Well em andamento, 20XX).
 **Não é recompilação**: um ELF AArch64 (`loader.c` + `entry.S`) mapeia os NSO originais nos endereços do Switch, deixa o `rtld` do jogo relocar,
 troca `svc`/`mrs tpidrro_el0`/`cntvct` por `brk` tratado em `SIGTRAP` (HLE do Horizon e dos serviços IPC) e liga o vídeo ao GLES do firmware
-(SDL2/EGL ou fbdev). Fontes publicadas em GPL3 dentro do pacote (`20xx/source/adapter-sources.zip`).
+(SDL2/EGL ou fbdev). Fontes publicadas em GPL3 dentro do pacote (`20xx/source/adapter-sources.zip`); cópia guardada em `terceiros/nextos-20xx`.
 
 - Escopo: leitura das fontes em 02/12/2026 (`20XX.zip` de Downloads, título `0100749009844000` base v0). Nada rodou por nós.
   Autor: `testing`, "cierres al entrar en partida"; alvo R36S/R36Max (RK3326). RG43H não é alvo.

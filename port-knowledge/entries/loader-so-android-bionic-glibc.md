@@ -41,6 +41,19 @@
     (slot TLS 5), não do `__stack_chk_guard`. No glibc, tp+16 em diante é TLS estático, e uma lib (Mali/SDL) pode gravar em tp+40
     no meio da função (ex.: `SDL_GL_CreateContext`). Correção: no executável do loader, `__thread uintptr_t r[8] __attribute__((aligned(16)))`
     no primeiro objeto, e conferir com `readelf -sW` que ele fica no offset 0 do PT_TLS (cobre tp+16..80). Diagnóstico: o disassembly mostra `mrs xN, tpidr_el0; ldr x8,[xN,#40]`.
+    O loader do Rush Rally não tinha essa correção (aplicada em 08/12/2026 com os itens 16 e 18, RR igual no R36S) e quebrou no RG2 (`last_context` do `egl_shim` caía em tp+40, gravado no
+    `MakeCurrent` → "stack smashing detected"). Prefira um bloco **inicializado** (`.tdata` vem antes do `.tbss`, então fica no
+    offset 0 sem depender da ordem de link): `main.c` de `<ports>/recklessgetaway2/src`.
+16. **Mais de um PT_LOAD executável** (RG2, 08/12/2026): o loader do RR só protegia o último PF_X como R+X; o resto do código
+    ficava RW → SIGSEGV com endereço = pc na primeira função chamada. Proteja todos os PF_X (`elf_loader.c` do RG2).
+    Um PF_X extra pequeno com `DT_INIT` é sinal de PairIP nativo: ver [protecao-e-licenca.md](protecao-e-licenca.md).
+17. **`libc++_shared.so` do NDK** (DT_NEEDED): carregue-a como 2.º módulo antes do jogo e resolva os imports C++ dele
+    (`std::__ndk1`, `__cxa_*`, `__gxx_personality_v0`, `__emutls_get_address`) nela, exceto `__cxa_atexit`/`__cxa_finalize`
+    (libc). `dl_iterate_phdr` tem de listar os dois módulos (o desenrolador de exceções acha o `.eh_frame` por ali).
+18. **SDL troca o tratador de SIGSEGV**: depois do `SDL_Init`/janela, o pc da falha some (aparece `raise` da libc). Reinstale o
+    tratador do loader logo após criar a janela; use `dladdr` para nomear quadros fora das `.so` carregadas.
+19. **Libs de terceiros só de analytics** (Miniclip `libmc*`): stubs com o nome mutilado via `__asm__("_ZN2mc…")` + `-rdynamic`;
+    `std::string` do NDK devolvida por valor = struct de 24 bytes (sret em x8); string curta: byte0 = tamanho<<1. `mcstub.c` do RG2.
 
 ## Diagnóstico de travamento sem crash
 `/proc/<pid>/task/*/{comm,stat,wchan}` + `gdb -p <pid> -batch -ex 'thread apply all bt'`: thread em **R** dentro da .so

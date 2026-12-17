@@ -18,6 +18,9 @@ isso é a única rota de Switch plausível: emuladores (yuzu/Ryujinx/Citron) nã
 | Animal Well (engine própria, NVN) | imagem no RG43H ~20 fps; R36S ~9 q/s; rota encerrada (já há port PortMaster) | `animal-well` |
 | 20XX (OpenGL NVIDIA, terceiros) | só leitura das fontes | [portlandia](switch-recomp-nativo-portlandia.md) |
 
+**Antes de tudo, olhe o RomFS:** se for só um `project.pck` (magia `GDPC`), o jogo é Godot e roda no runtime Godot do PortMaster, sem NSO/NVN
+(Primal Planet, 09/12/2026: [godot4-pck-switch-no-mali](godot4-pck-switch-no-mali.md)).
+
 **Triagem em uma linha:** `subsdk*` com `opengl` + `eglGetProcAddress` → reaproveitar o runtime NextOS (dias; ver
 [switch-opengl-runtime-nextos](switch-opengl-runtime-nextos.md)). NVN → catálogo de shaders por jogo (semanas, ritmo baixo no Mali).
 
@@ -83,3 +86,39 @@ Em builds Unity anteriores a 2019.3, o subprograma Switch pode carregar uma etap
 - `UNIMPLEMENTED_IPC_COMMAND 0x43` em EP_APP_FUNCTIONS = `SetGamePlayRecordingState`: responder ok.
 - Captura no R36S (kmsgrab não serve): `CC_GLSHOT=1` **e** `AGG_ENV=XX_CAPTURE=1`; o `xx_capture_frame` original descarta
   o quadro em silêncio se o jogo deixou erro GL na fila — esvaziar `glGetError` antes do `glReadPixels` (mesmo build.py).
+
+## DroidPlay Vulkan: imagem invertida e render passes partidas (Absolum, 08/12/2026)
+
+- O backend Vulkan do DroidPlay (f9c4792d) ignora `nvnCommandBufferSetViewportSwizzles`; jogos FNA3D (origem inferior esquerda + NEGATIVE_Y) saem com partes de ponta-cabeça. Correção: aplicar NEGATIVE_Y como viewport invertido em `draw_dyn_state` (patch em `<ports>/absolum/build/w/patch-vpswz.py`). Não troque shaders nem a apresentação do front para compensar.
+- Para ver o gargalo: `prof_now`/`dump_now` ao lado de `DM_DUMP_DIR`. "N passes continued after a cut" alto, com pedaços de 1 draw a ≥0,5 ms, indica recomeço de passagem (load/store no tiler Mali). Para achar o op que corta, registre `h.op` antes de `rp_end()` no laço de `mtl_exec` (patch em `build/w/patch-keep.py`). No Absolum o corte vem de `OP_BARRIER`, uma barreira por lote do SpriteBatch.
+- **Barreira adiada** (`<ports>/absolum/build/w/patch-bardefer.py`, aplica em `gfx_vk.c` + `gfx_vk_draw.inc`): `OP_BARRIER` com passagem ativa só marca pendente; em `vk_draw_`, depois de `stage_textures` e antes de `rp_prepare_`, a passagem só é encerrada se uma textura/imagem do draw for alvo dela (mesmo `vtex` ou mesmo `store`; textura não resolvida conta como acerto). `DM_VK_BAR_DEFER=0` volta ao antigo. Absolum RG43H 640x360: cena de 39 pedaços/43 ms para 5 pedaços/24,5 ms, GPU do quadro 54→29 ms, 14–17→25–33 FPS, imagem íntegra. Serve a qualquer jogo FNA/XNA (SpriteBatch) no replay Vulkan.
+- Os 5 pedaços que sobram são o envio de bloco a cada 64 draws (`DM_VK_MID_DRAWS`). **Não aumente para 512 em Mali**: submissão de ~1 s de GPU, jogo a 1 FPS.
+- malisx2 0.5.1 do dArkOS 1.13 (`DARKOS_VULKAN=malisx2`) no mesmo teste: ~76 µs por draw contra ~80 µs do libmali, passagem de 1 draw mais cara (1,4 contra 1,0 ms) → sem ganho para este tipo de jogo.
+- Separar custo fixo por draw de custo por pixel: medir a mesma cena em 2–3 resoluções (`DM_DISPLAY_W/H`) e ajustar `a + b·pixels` por draw. Absolum/G52: ~28 µs fixos por draw (job do Mali JM), então ~300 draws custam ~8 ms em qualquer resolução. `perfoc` mudou ~3%. Lentidão irregular com submissões de 200–300 ms = swap (veja `pswpin`), não GPU. Script: `<ports>/absolum/build/w/bench.sh`.
+
+## Extrair NSZ base + update (BKTR) sem o `gk_out` pronto (14/12/2026, Graveyard Keeper)
+- `nsz -D` (pip `nsz` num venv) → NSP; `hactool -t pfs0 --outdir` → NCAs. O hactool 1.4 aborta com chave de 17 bytes de um
+  `prod.keys` novo: filtrar só valores de 32/64/512 hex (`<ports>/graveyard-keeper/experiments/switch-t2/keys-hactool.py`).
+- ExeFS do update: `--titlekey=<tik+0x180> --basefake --exefsdir=…` na NCA de programa do update.
+- RomFS mesclado: `--basenca=<NCA base> --romfsdir=<pasta>` na NCA do update. **`--romfs=arquivo` não grava nada em
+  "Patch RomFS"** (sai "Done!" sem arquivo), e `--baseromfs` com o nível final falha ("directory cache"). As duas title keys
+  vão num `title.keys` (`rights_id(tik+0x2a0) = titlekey`) dentro de um HOME temporário (`03-romfs-merge.py` na mesma pasta).
+  Depois `mkromfs.py` (árvore do Battle Chasers) gera a imagem que o runtime NextOS entrega ao `MountRom`.
+- Não imprimir a saída inteira do hactool: ela mostra a title key decifrada e os avisos listam valores de chaves.
+
+## Carregador T2 (NVN→GLES) num Unity 2018/SDK 7: barreiras e tradutor (14/12/2026, Graveyard Keeper)
+
+Código em `<ports>/graveyard-keeper/experiments/switch-t2/build/` (runtime `native-gk` = `native-pipi` + trocas com `.before-*`).
+- **Serviços que o Pipistrello não usava:** `csrng` 0 (getrandom), `aoc:u` 3 (0 DLC), `pl:u` (shm 0x1100000; fonte livre no offset 8,
+  `pl_gk.h`), applet **PlayerSelect 0x10** (`applet_gk.h`: PopOutData = UiReturnArg 0x18 com o uid de laboratório), IProfile 10/11
+  (foto do perfil: um JPEG baseline 8x8 de 141 B montado à mão basta).
+- **NVN window builder do SDK 7**: +0x10 contagem, +0x18 texturas, +0x28 intervalo−1 (lido dos setters do sdk). Controle de shader 0x850.
+- `T2_GPU_PIPELINE=0` quando aparece `NVN_COMMAND_REUSE_BEFORE_COMPLETION`.
+- **Resolução em dock no Unity Switch**: há duas funções. A de `SetResolution` (lê cmd 60) não decide os alvos; quem decide é a de
+  render (1280x720, dock/boost → 1920x1080 com `ORR #0x780` + `MOVZ #0x438`). Procure as duas com MOVZ 1920/1080 (`find-dock-movz.py`)
+  e troque as duas; mesmo assim a UI pode continuar em 1920x1080 (imagem "gigante") — falta achar uma terceira.
+- **Tradutor Maxwell** (`translator.py`): TEXS por inteiro (segundo o yuzu; sampler = 128+32*slot); IMNMX; FSET imm; XMAD completo;
+  **LDC: banco nos bits 40:36 e offset com sinal nos bits 35:20** (o `cbuf()` comum lê 38:34 e erra o banco); **BRX** = switch do
+  compilador: `LDC Rx, c1[Ry]` + `BRX Rx - k`, tabela de offsets no cb1 embutido (últimos 256 B do código); alvo = próxima
+  instrução + offset + valor, relativo ao início do programa (após o SPH). Textura 3D de profundidade 1 pode ser amostrada como 2D.
+- Validação: `glslangValidator` no WSL em todo `out/*.vert|frag` (`val.sh`) antes de compilar o catálogo.

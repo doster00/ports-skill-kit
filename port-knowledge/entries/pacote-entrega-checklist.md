@@ -2,7 +2,7 @@
 
 - **Escopo:** guia do Mega (PC → ARM Linux, rev. 17/11/2026; R36S, RG351P; ArkOS4Clone, dArkOS e variantes, AmberELEC,
   muOS, ROCKNIX, Knulli). Vale para qualquer port que vá para outra pessoa. Complementa as regras do `AGENTS.md` do hub,
-  como BYO-DATA, crédito doster00 e regra de licença/PairIP revogada em 10/12/2026 — registrar o sinal como diagnóstico, sem parada automática.
+  como BYO-DATA, crédito doster00 e não contornar proteção.
 - **Como reconhecer:** "não aparece log", o jogo trava ao sair no muOS, um helper quebra com `LD_LIBRARY_PATH`, o
   caminho `/roms2/ports` não é achado, a nova versão perde o save ou o README promete opção que não existe.
 - **Launcher e ambiente:**
@@ -13,6 +13,16 @@
   - Não empacote SDL2 própria nem troque bibliotecas do sistema. Distribua lib privada só com necessidade demonstrada.
   - Sem `/dev/shm` e sem symlink no cartão (ver `exfat-cartao.md`).
   - Swap ou zram não pode ser requisito (ver `memoria-1gb.md`).
+- **Orientação do painel (obrigatório em todo port, regra de 15/12/2026):** o RG52 Mini tem painel DSI em **retrato
+  720x1280**; outros aparelhos (RG43H, R36S) são paisagem. Um launcher testado só no RG43H sai **de pé no RG52**
+  (Torchlight 1, 15/12/2026). Antes de entregar, responda por escrito no `STATUS.md` do port:
+  1. Como o jogo apresenta? SDL2 do sistema e Vulkan com a camada `VK_LAYER_DARKOS_rotate` giram sozinhos;
+     **SDL3 estático/kmsdrm, EGL/GBM próprio, DRM direto e front Vulkan próprio NÃO giram**.
+  2. Se não gira: o launcher detecta painel em retrato (modo DRM com altura > largura, ou `DISPLAY_HEIGHT > DISPLAY_WIDTH`
+     antes da troca do PortMaster) e aplica o giro da rota: `rg52rot.so` (LD_PRELOAD, SDL3/EGL+GLES; usar a cópia
+     corrigida do NSMBW), preload DRM (NFS Carbon) ou `front_rot` (Vulkan, Absolum) —
+     ver `rg52mini-sdl3-kmsdrm-rotation.md`. Em aparelho paisagem o launcher não muda nada.
+  3. Sem RG52 para testar: escreva "RG52 não testado (orientação)" no README e no `STATUS.md`, nunca "funciona no RG52".
 - **Saída (SELECT+START nas duas ordens):** pedir saída normal, esperar com prazo, forçar só o PID certo, encerrar os
   helpers da execução, liberar áudio e vídeo, restaurar só o que o launcher mudou e voltar ao menu. `DL_GAME_EXIT=0` só
   prova o retorno do processo: o aparelho ainda pode travar na limpeza. Registre marcos antes e depois de cada etapa.

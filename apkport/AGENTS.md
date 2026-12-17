@@ -94,9 +94,6 @@ Não prometa ao usuário um ajuste marcado "sem efeito" na rota do jogo.
    `validate` acusa e `pack` deixa de fora.
 2. **Use só o APK que o usuário forneceu.** Não baixe APKs. `pairip`/LVL aparecem como aviso no
    `analyze`: o lado Java não roda no port; a responsabilidade pelo uso do APK é de quem o fornece.
-   A regra antiga de parar o port numa verificação de licença foi revogada pelo dono do kit em
-   10/12/2026 — o sinal é registrado e o caminho técnico é avaliado pelos méritos dele. A regra
-   primária é fazer todo o esforço possível para o jogo rodar.
 3. **Perfis de console são padrões, não medidas.** O que vale é a linha `[apkport]` do `log.txt` no
    aparelho (SoC, painel físico e lógico, Mali achado, armhf, RAM, glibc). Peça esse log ao usuário.
 4. **Não invente sucesso.** Processo vivo ou áudio tocando não prova vídeo. Sem log do aparelho, diga

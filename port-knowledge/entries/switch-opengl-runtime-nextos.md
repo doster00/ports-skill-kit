@@ -1,13 +1,5 @@
 # Jogo de Switch com OpenGL da NVIDIA sobre o runtime NextOS: o que adaptar
 
-> **Procedência (10/12/2026):** o runtime NextOS só vale se vier de fonte
-> distribuída pelo autor. Código de adaptador que só existe dentro de um port
-> de terceiro é **descartado** — não use, não copie, não compile, não
-> distribua; crie o runtime do zero a partir de documentação pública e
-> comportamento observado. Ver `procedencia-codigo.md`. As lições técnicas
-> abaixo continuam válidas para qualquer runtime desta rota, seja ele
-> distribuído pelo autor ou criado do zero.
-
 Medido no Aggelos (Clickteam, 02/12/2026, RG43H/Mali-G52 g29p1). Projeto: `<ports>/aggelos` (STATUS.md).
 
 ## Método
@@ -61,6 +53,7 @@ no build.py do port) a principal esperava esse mutex só 0,4%. O tempo estava no
 |---|---|---|
 | fps preso (~29) sem falta de CPU; `XX_PROF=1` mostra `swap` alto (13 ms/quadro) | o swap (SDL kmsdrm + Mali gbm) espera a GPU acabar o quadro: CPU e GPU em série. Não é vsync: o fps muda de forma contínua com a resolução | renderizar no tamanho do painel, mantendo `AGG_DISPLAY_*` em 1280x720: **29 → 37,5 fps** na fase, título 60. No Crypt Custodian o cálculo é automático (`cc_render_from_panel` no build.py: maior 16:9 que cabe, até 1280x720, `XX_RENDER_SCALE` opcional); copiar para outros ports do 20XX em vez de fixar `XX_RENDER_W/H` no lançador |
 | mesmo sintoma, GPU só ~50% ocupada (`/sys/class/devfreq/ff320000.gpu/load`); a principal dorme em `futex` dentro do libmali enquanto `mali-cmar-backend` fica em `ppoll` | o `eglSwapBuffers` do libmali espera **todo** o trabalho enviado pelo contexto, não só o da janela. Por isso adiar o swap na mesma thread (swap N-1 no início do swap N) não muda nada, e GPU em `performance` também não | **apresentar em thread própria**: contexto do jogo sem superfície (`EGL_KHR_surfaceless_context`), FBO do jogo com 2 texturas de cor alternadas, `glFenceSync` + `glFlush` no swap; contexto compartilhado na outra thread faz `glWaitSync` + blit + `SDL_GL_SwapWindow` (entrar por `SDL_GL_MakeCurrent`, senão o SDL2 recusa a janela). Crypt Custodian: **37,4 → 56 fps** na fase (`src/cc/cc_present.h` + 3 âncoras no build.py). Aplicado também no Aggelos (`src/agg/agg_present.h`, 4 âncoras): o fps não mudou porque o jogo se limita a 30 fps pelo próprio sono, mas a CPU da principal caiu 6,5 → 0,9 ms/quadro no swap/blit; só rende fps onde a CPU é o gargalo. Ao medir, use as mesmas variáveis do lançador (`AGG_FLUSH_EVERY=16`), senão a base sai falsamente a 20 fps |
+| **mesmo sintoma em APK Unity (dtr-loader), sem fonte** | swap de 32 ms num quadro de 96 ms (Death's Door, RG43H) | a thread pode ser feita **só por LD_PRELOAD** (`deathsdoor/experiments/adapter/dtr-adapter.c`, `pt_init`/`pt_post`/`pt_main`): interpor `SDL_GL_SwapWindow`, `SDL_GL_MakeCurrent` e `glBindFramebuffer` (fb 0 → FBO próprio); funções GL por `SDL_GL_GetProcAddress` (`dlsym(RTLD_NEXT)` dá NULL porque o SDL abre o libGLESv2 por dlopen) e EGL por `dlopen("libEGL.so.1", RTLD_NOLOAD)`. Imagem certa, swap 32 → 0,5 ms, **mas fps 10,4 → ~11**: o tempo só mudou de lugar. **Antes de implementar, meça se o swap é a única espera** (sonda `DTR_SWAP_PROF`: tempo no swap e entre swaps; depois `perf sched_switch` da thread de render). Se o resto do quadro já for espera ou CPU do driver, a thread não rende. No Death's Door, `perf sched_switch -a` (com `-p` a volta da thread não é gravada e o tempo some) mostrou a UnityGfx dormindo 43 % em `sem_wait` do libmali com e sem a thread, mutex do driver ~0, e o swap da apresentadora esperando ~80 ms/quadro: a GPU é o limite (independente da resolução), apesar do `load` do devfreq em 26–55 %. Script: `deathsdoor/scripts/ddsched.sh` + `offcpu.py` |
 
 Ferramentas: `XX_PROF=1` (ms/quadro e swap a cada segundo); carga da GPU em `/sys/class/devfreq/ff320000.gpu/load`;
 perf off-CPU com `--call-graph dwarf,8192 -p $(pidof …)` (o `pgrep -f` pegou o processo errado e `-t` não gerou amostras).
@@ -105,3 +98,7 @@ gdb no console não serve com esse runtime (ele usa `brk`/SIGTRAP; repassar o si
 
 - Preserve a resolução lógica de 1280×720 no Well Dweller. Informar 640×480 ao jogo no R36S disparou IPC 0x7e5; a resolução lógica original permitiu renderizar em 640×360 no painel 640×480 e chegar à seleção de idioma (04/12/2026, `welldweller/STATUS.md`).
 - **FPS baixo com amostras no leitor Npad do SDK:** confira se ele repete a leitura ao encontrar uma versão ímpar (Well Dweller v196608, `sdk+0x4fcec4`). Publique versão ímpar antes de escrever e par ao concluir. Mantenha o número consecutivo da amostra no payload e publique o tail após a escrita. No R36S, o laço caiu de 181/1.400 para 0/1.113 amostras da thread principal. Confirme o protocolo no SDK de cada jogo. [Experimento do Well Dweller](../../../ports/welldweller/experiments/2026-12-04-r36s-fps.md).
+- **Baixar a resolução de verdade = modo dock** (Absolum 08/12/2026; Aggelos em teste): no modo portátil muitos jogos fixam 1280x720 e ignoram
+  `GetDefaultDisplayResolution`; no dock eles a leem. No runtime NextOS do Aggelos: `AGG_OPMODE=1` (ICommonStateGetter 5/6 = dock/Boost)
+  + `AGG_DISPLAY_W/H` + `XX_RENDER_W/H`, e `XX_RT_NOSCALE=1` se o jogo já desenhar na resolução informada (senão o shim reduz de novo).
+  Confira no log se o jogo chama o comando 5 (`AGG_OPMODE command=5`). No DroidPlay o equivalente é `DM_OPMODE=1` + `DM_DISPLAY_W/H`.

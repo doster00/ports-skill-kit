@@ -16,3 +16,4 @@
   4. Só vigiar a saída, sem teclado virtual: `LD_PRELOAD= $GPTOKEYB "$(basename "$BIN")" &` sem `-c` (Killer Instinct).
 - Padrão preferido pelo usuário nesses consoles: Select segurado + Start (RDR Revolver: Start 2×).
 - Limites: Rewired no Unity precisa de `UA_KEYMAP=select:back` para o Select chegar ao jogo. Teste físico confirma; injeção não basta.
+- Para launcher gerado pelo pmunity, exemplo de integração em `<ports>/bo-teal-lotus/scripts/patch-hotkey.py`. O pacote de atualização leva só o launcher e o vigia. O trap espera o vigia terminar e mantém a restauração do decodificador e de `pm_message_end`. Validado localmente em Bō, teste físico pendente.

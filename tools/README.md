@@ -35,7 +35,7 @@ Projetos maiores, fora desta pasta: `apkport` (`apkport`, ramo `apkport-v2`),
 | malisx2 | bmdhacks (github.com/bmdhacks/malisx2) | libmali alternativa do R36S (Vulkan) |
 | nxnative | seedds (github.com/seedds/nxnative) | referência de Switch nativo |
 | port Animal Well (recomp x86-64 → GLES) | bbbreaddd (github.com/bbbreaddd/animalwell-port) | referência de recompilação estática |
-| Il2CppDumper | Perfare | nomes e offsets de IL2CPP |
+| Il2CppDumper (`recomp/il2cppdumper/`, v6.7.46 MIT; não lê metadata v39/Unity 6000.3) | Perfare | nomes e offsets de IL2CPP |
 | dxbc-spirv, SPIRV-Cross, glslang | doitsujin; Khronos | shaders D3D9 → GLSL ES |
 | innoextract | Daniel Scharrer | instaladores GOG |
 | nxdumptool, Lockpick_RCM | DarkMatterCore; shchmue | dump do próprio Switch |

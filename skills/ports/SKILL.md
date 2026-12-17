@@ -8,14 +8,6 @@ description: Criar projetos de port e diagnosticar jogos Android, PC, Switch ou 
 **Raiz da base: `<kit>`** (o `instalar.py` escreve aqui o caminho do kit). Todo caminho relativo nesta skill parte dela, não da pasta atual nem da pasta da skill
 (a skill também é carregada globalmente, por junção, em qualquer projeto). Regras e receitas gerais: `<kit>/AGENTS.md`. Créditos: `<kit>/CREDITOS.md`.
 
-**Regra primária: fazer todo o esforço possível para o jogo rodar.** A regra antiga de não contornar
-licença/DRM e tratar PairIP como algo a não remover **foi revogada pelo dono do kit em 10/12/2026** — não
-a use para parar um port. **Procedência de código (regra do NextOS):** código que só existe dentro de um
-port de terceiro, sem ter sido distribuído pelo autor, é descartado; nesse caso, tente criar o
-motor/runtime do zero (`port-knowledge/entries/procedencia-codigo.md`). Como se comportar, decidir e
-reportar: `port-knowledge/entries/orientacao-aos-agentes.md`. O usuário final não é desenvolvedor: ele
-instala o Tailscale no console, libera o acesso, e você resolve o resto sozinho via SSH.
-
 Resolva a fase atual com evidência reproduzível, preservando o jogo do usuário.
 
 ## Ciclo
@@ -28,19 +20,12 @@ Resolva a fase atual com evidência reproduzível, preservando o jogo do usuári
 3. **Rota** (`port-knowledge/ROUTES.md`), em resumo:
    - APK: `<kit>/apkport/AGENTS.md`; **sempre** `analyze` e `plan` antes de escolher ferramenta, com o `.xapk`/`.apks` inteiro
      (o APK base sozinho não tem as `.so` e sai "java-only"). A rota de Unity depende da ABI: só `armeabi-v7a` → pmunity
-     (`ua_host` armv7, tag `last-armhf`); com `arm64-v8a` → portgen (`unity6-gles3`/`dtr-loader`), pmunity como reserva.
-     `blocked`: mostre blockers/alternatives e pare essa rota, sem `--force`. PairIP/licensecheck é **aviso**, não bloqueio,
-     e não é parada automática (regra antiga revogada em 10/12/2026 — ver `<kit>/AGENTS.md`).
-   - Unity de PC: pmunity (`port check` → doador → `port new`); no clone atual, Unity 2017.4+ vai por `mono-arm64`;
-     armv7 só na tag `last-armhf`. Armadilhas em `entries/unity-pmunity-armadilhas.md`. Sem pmunity, a alternativa é
-     um host próprio (Apple Knight 2: `ak2host.c`, fases F0–F3 prontas; falta compilar para ARM e implementar o
-     arranque do player — ver `PORTS.md`).
+     (`ua_host` armv7); com `arm64-v8a` → portgen (`unity6-gles3`/`dtr-loader`), pmunity como reserva. `blocked`: mostre
+     blockers/alternatives e pare essa rota, sem `--force`. PairIP/licensecheck é **aviso**, não bloqueio (distribuímos só a estrutura).
+   - Unity de PC: pmunity (`port check` → doador → `port new`); armadilhas em `entries/unity-pmunity-armadilhas.md`.
    - Switch: `tools/switch/swpkg.py` (build-id, bss, serviços, imports). OpenGL → runtime NextOS/20XX; NVN → carregador
      T2 (NVN→GLES, preferido no R36S) ou DroidPlay (NVN→Vulkan). Antes de traduzir shader, procure o fonte embutido no `.NVN`
-     (`tools/switch/nvn_extract_src.py`). Entrada: `entries/switch-nso-nativo.md`. **Procedência:** o runtime só vale se
-     vier de fonte distribuída pelo autor; código de adaptador que só existe dentro de um port de terceiro é descartado
-     e o runtime é criado do zero (`entries/procedencia-codigo.md`). Blade Chimera roda no R36S por essa rota
-     (título 54–55 fps; dica de tutorial cai para 8–12 fps por CPU, não por render).
+     (`tools/switch/nvn_extract_src.py`). Entrada: `entries/switch-nso-nativo.md`.
    - PC nativo sem rota box64/Wine: `tools/recomp/pe_triage.py` e `entries/recomp-estatica-pc-x86-64.md` antes de prometer algo.
    - GameMaker: `data.win` sem CODE = YYC → gmloader inviável (`tools/recomp/yyc_scan.py`).
 4. **Antes de adaptar um backend**, confira arquitetura, símbolos glibc, API gráfica e recursos efetivamente suportados.
@@ -68,6 +53,22 @@ Resolva a fase atual com evidência reproduzível, preservando o jogo do usuári
   exagera o JIT em paradas globais do GC (`entries/jitwarm-probe-cctor-mono6.md`).
 - **Ports de terceiros podem mexer no sistema** (zram, swappiness, volume, matar pm_finish): leia o launcher antes de rodar
   (`entries/bender-port-builder.md`). Ideias deles entram com crédito no `STATUS.md` e na entrada.
+- **Orientação do painel em todo port:** RG52 = retrato 720x1280. SDL3 estático, EGL/GBM/DRM próprio e front Vulkan próprio
+  não giram: o launcher precisa detectar retrato e aplicar o giro da rota (Torchlight 1 saiu de pé no RG52, 15/12/2026).
+  Item obrigatório em `entries/pacote-entrega-checklist.md`; detalhes em `entries/rg52mini-sdl3-kmsdrm-rotation.md`.
+- **Calor no RK3562 também:** GPU caindo 900→300 MHz com `min=max` mudando sozinho é o `power_allocator` (trip 75 °C), não daemon.
+  Teto de CPU no launcher (`scaling_max_freq`, restaurado no `trap EXIT`) devolve orçamento à GPU: Death's Door 1608 MHz,
+  Ninja Gaiden CPU 1416 + GPU 700 (`entries/teto-cpu-orcamento-termico.md`).
+- **APK Unity no dtr-loader renderiza na tela cheia:** `Screen.SetResolution` é ignorado; se `DTR_RES` não muda o fps, confira o
+  viewport real e use escala de render (`entries/apk-unity-escala-de-render.md`).
+- **dtr-loader, serviços e libs extras:** sem som com FMOD → módulo `libOpenSLES.so` (`entries/dtr-loader-opensles.md`); lib extra
+  (Wwise) com SIGSEGV em 0 → `load_sles()`/`load_aasset()` antes do `DTR_LOAD_LIBS` (`entries/dtr-lib-nativa-opensl-aasset.md`);
+  splash Crunchyroll/Firebase/Netflix NGP novo → `DTR_NOOP=Classe::metodo:n=V`, sem tocar no APK
+  (`entries/dtr-splash-servico-fmod-init.md`, `entries/unity2021-loader-unity6-gles3.md`, `entries/netflix-ngp-sdk-novo.md`).
+- **Unity 6 "Overflow in memory allocator"** logo após campo String nulo da fake JNI: dê valor aos campos novos de `android/os/Build`
+  (`entries/fakejni-string-nula-overflow.md`).
+- **Switch SDK 19 (Unity 2022) no T2:** paradas em ordem (audren REV15, `hwopus`, MSAA…) em `entries/t2-nvn-sdk19-unity2022.md`;
+  OpenGL NVIDIA no runtime NextOS em `entries/switch-opengl-runtime-nextos.md`.
 - **Select+Start morto:** `guide` duplicado no mapa ou gptokeyb2 ausente; `tools/device/exitwatch.py <pasta> <processo>` lê o evdev.
 - **Windows:** `.sh` gravado pelo Python no Windows sai com CRLF e quebra no console; use `newline="\n"` (`entries/armadilhas-windows-wsl.md`).
 
@@ -81,16 +82,10 @@ Resolva a fase atual com evidência reproduzível, preservando o jogo do usuári
 
 ## Invariantes
 
-- Somente jogo/APK/dados fornecidos pelo usuário; nunca baixar jogo nem distribuir conteúdo dele (inclui assets que vêm em zip de terceiros), chaves ou credenciais.
-- A regra antiga de não contornar DRM/licença e de PairIP como algo a não remover foi **revogada em 10/12/2026**;
-  sinais de proteção são diagnóstico, não parada automática. Não distribua dados de jogo, APK, chaves ou credenciais.
-- **Procedência de código:** código que só existe dentro de um port de terceiro é descartado; crie o motor/runtime
-  do zero (`entries/procedencia-codigo.md`).
-- Teste com limite de tempo próprio e restauração do EmulationStation garantida no console; meça o gargalo com
-  números antes de trocar configuração, uma variável por vez.
+- Somente jogo/APK/dados fornecidos pelo usuário; nunca baixar jogo nem distribuir conteúdo dele (inclui assets que vêm em zip de terceiros).
+- Não contornar DRM, licença ou ativação online; respeite bloqueios do plano e registre avisos de proteção.
 - Perfis são padrões; logs do aparelho são evidência. Sem aparelho: declare não testado. Processo vivo não prova imagem.
 - Distribuição ArkOS genérica exige glibc ≤ 2.30; um build que funciona no dArkOS recente não demonstra essa compatibilidade.
 - Cartão exFAT não preserva executabilidade/symlinks; launcher faz chmod e links do port ficam em `/tmp`. Swap em arquivo no exFAT travou o R36S.
 - Não prometa ajuste que o backend não implementa, nem chame redução de CPU de ganho sem conferir frames e correção visual.
 - Código de terceiros: respeite a licença (GPL3 da NextOS, GPL2 do gmloader) e credite o autor em todo pacote que o reaproveite.
-  Só reaproveite código distribuído pelo autor/fonte oficial — ver a regra de procedência (`entries/procedencia-codigo.md`).

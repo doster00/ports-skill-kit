@@ -1,8 +1,6 @@
 # Fontes públicas de ports (além do kit)
 
-Levantamento de 10/12/2026. Use estas fontes a partir dos projetos oficiais;
-para código de runtime, aplique sempre a regra de procedência
-(`entries/procedencia-codigo.md`).
+Levantamento de 10/12/2026. Use estas fontes a partir dos projetos oficiais.
 
 ## PortMaster-New — https://github.com/PortsMaster/PortMaster-New
 

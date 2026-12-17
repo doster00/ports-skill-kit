@@ -11,3 +11,7 @@
 - Cache de pipelines salvo travou o Hades antes do 1º quadro no R36S (causa não achada): apagado no início em wsi=fake.
 - Limite duro: descriptor indexing ausente (`vulkan-descriptor-indexing.md`).
 - Fonte: `<ports>/hades-port/src` (vk_bridge.cpp, vk_fake.inc), `<ports>/nsmbw-recomp/rg43h/vkbridge.c`.
+
+**Plume/reNut e WSI no RG43H Pro (10/12/2026).** Com o EmulationStation parado, a instância do Plume criada pelo próprio jogo abriu o plano 0 de `VK_KHR_display` e criou a swapchain 1024×768. O mesmo driver aceitou um pipeline de apresentação SPIR-V validado estaticamente, com um conjunto de bindings fixos para textura, sampler e LUT. O teste valida a criação do pipeline e da swapchain; imagem requer submissão e evidência do framebuffer. A fábrica do Plume foi ajustada para devolver nulo quando `vkCreatePipelineLayout`, `vkCreateShaderModule` ou `vkCreateGraphicsPipelines` deixam o handle Vulkan nulo. Roteiro e casos em `<ports>/witcher2/experiments/2026-12-10-rg43h-vulkan-display.md`.
+
+**Espera após parar o EmulationStation.** No RG43H Pro com Plume `45bec484`, iniciar o jogo logo após o serviço parar resultou em `vkCreateDisplayPlaneSurfaceKHR` retornando `-3`. Uma segunda rodada com 5 s de espera, mesmo executável e plano, abriu a swapchain de 1024×768. O roteiro `<ports>/witcher2/scripts/boot-vulkan-rg43h.sh` inclui essa espera. [Evidência](../../../ports/witcher2/experiments/2026-12-10-rg43h-xenos-spirv.md).

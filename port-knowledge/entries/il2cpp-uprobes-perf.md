@@ -9,6 +9,9 @@ menu que não reage) mas continua desenhando. `perf record` por amostragem não 
 
 ## Como
 1. Dump: Il2CppDumper (`DOTNET_ROLL_FORWARD=Major dotnet Il2CppDumper.dll libil2cpp.so global-metadata.dat out`).
+   Cópia guardada: `tools/recomp/il2cppdumper/` (v6.7.46, net7; rode com `< /dev/null`, senão trava no "Press any key").
+   **Não lê metadata v39 (Unity 6000.3)**: "not a supported version[39]" (Minishoot, 09/12/2026). Sem dumper, os nomes de
+   classes/métodos ainda saem das strings do `global-metadata.dat` (regex em Python).
    `script.json` → mapa RVA → nome (`ScriptMethod[].Address/Name`).
 2. No aparelho: `sudo perf probe -x /roms/ports/<p>/lib/libil2cpp.so -a 0x<RVA>` (o RVA serve como offset do arquivo;
    confirmar com uma probe num método sabidamente quente, ex. `InControl.PlayerAction$$UpdateBindings`).

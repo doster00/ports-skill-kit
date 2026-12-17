@@ -22,6 +22,9 @@ if [ "${PORT_DETACHED:-}" = 1 ] && systemctl is-active --quiet emulationstation 
 fi
 ```
 
+- Runtime NextOS NVN (Ninja Gaiden, 16/12): o processo aparece como `terminator2d-ne` (use esse nome no exitwatch/`pgrep`),
+  e o launcher precisa de `BC_CAPTURE_FIRST=1`, senão para com `NVN_PRESENT_BLACK` nos quadros pretos do boot. Testar o
+  **launcher**, não só o script de teste: variáveis que só o teste exporta escondem essas falhas.
 - Teste que reproduz o menu: `sudo sh -c "echo \$\$ > /sys/fs/cgroup/system.slice/emulationstation.service/cgroup.procs;
   exec sudo -u ark -H setsid bash /roms/ports/<Jogo>.sh"`. Pronto: `<ports>/olija/scripts/es-launch-test.sh`.
   Olija: ES inativo e `olija-port` ativo durante o jogo; 5 s após fechar o jogo, ES de volta.

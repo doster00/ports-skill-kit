@@ -1,0 +1,33 @@
+TAILSCALE PARA dArkOS (R36S, RG43H e afins) - por doster00
+==========================================================
+
+Serve para alguém te ajudar no console a distância, por SSH, de qualquer lugar.
+
+INSTALAR
+1. Tire o cartão do console e coloque no PC.
+2. Abra a partição das ROMs (EASYROMS) e entre na pasta "tools".
+3. Copie para dentro dela o arquivo "Tailscale.sh" e a pasta "tailscale".
+4. Volte o cartão ao console e ligue.
+   Se "Tailscale" não aparecer em Ferramentas/Tools, reinicie o console.
+
+USAR
+1. Ligue o Wi-Fi do console.
+2. Abra Tools > Tailscale. Na primeira vez ele baixa o Tailscale (cerca de 1 minuto).
+3. Escolha "Turn on / Log in". Aparece um QR code.
+4. Escaneie com o celular e faça login no Tailscale (crie uma conta grátis se não tiver).
+5. Vai aparecer "Connected!" com um IP que começa com 100.
+6. Ative "Start on boot" para reconectar sozinho ao ligar o console.
+
+DAR ACESSO A QUEM VAI AJUDAR
+- Sem conta: em vez de escanear o QR, mande o LINK de baixo do QR para quem
+  vai ajudar. Ele abre na conta dele e o console entra na rede dele.
+- Com conta própria: no site do Tailscale, use "Share" no aparelho e mande o
+  convite para quem vai ajudar.
+- Terminou? Use "Log out" no menu, ou desligue com "Turn off".
+
+SEGURANÇA
+- Troque a senha padrão (ark) em Options > Change Password antes de liberar o acesso.
+- Desligue o Tailscale ("Turn off") em jogos muito pesados: ele usa uns 35 MB de RAM.
+
+REMOVER
+- Desative "Start on boot", apague "Tailscale.sh" e a pasta "tailscale" de tools.

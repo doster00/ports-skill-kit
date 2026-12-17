@@ -6,31 +6,8 @@ dArkOS/ArkOS e PortMaster). Junto vem a base de lições que a skill consulta e 
 
 Autor do kit: **doster00**. Licença: código GPL-3.0-or-later, textos CC BY-SA 4.0 ([LICENCAS.md](LICENCAS.md)). Ferramentas e projetos de terceiros citados aqui têm os autores listados em [CREDITOS.md](CREDITOS.md).
 
-Gerado em 08/12/2026 a partir da base de trabalho do autor. Os caminhos foram trocados por relativos; `<ports>/<jogo>` indica a
+Gerado em 16/12/2026 a partir da base de trabalho do autor. Os caminhos foram trocados por relativos; `<ports>/<jogo>` indica a
 pasta de um port do autor, que não vem no kit (as entradas da base explicam o que importa sem ela).
-
-## Para quem é este kit
-
-O usuário final **não é desenvolvedor**. É uma pessoa comum com um portátil que
-quer jogar um jogo nele, sem esperar por desenvolvedores. O fluxo que o dono do
-kit quer distribuir é: a pessoa instala o **Tailscale** no console e libera o
-acesso para o agente; a partir daí, o agente gera o port e corrige pequenos
-problemas de sistema sozinho, direto no console via SSH. A pessoa só fornece o
-que só ela tem: o arquivo do jogo/APK, um PIN, uma confirmação na tela. As
-receitas e regras deste kit são escritas para esse agente autónomo — ver
-`AGENTS.md` e `port-knowledge/entries/orientacao-aos-agentes.md`.
-
-## Fontes públicas que o kit usa (além das do autor)
-
-| Fonte | Para quê |
-|---|---|
-| [PortMaster-New](https://github.com/PortsMaster/PortMaster-New) | padrão oficial de port (`port.json`, launcher `.sh`, `gptokeyb2`, teste em várias CFWs) |
-| [RHH-Ports](https://github.com/JeodC/RHH-Ports) | ports Linux arm64 com campo de requisitos de capacidade no `port.json` (`opengl`, `power`, `!arkos`…) |
-| [NextOs-Ports](https://github.com/NextOs-Ports/nextos-universal-ports) | catálogo de ports por plataforma de origem, guias por jogo (procedência do código do adaptador **não confirmada** — ver `entries/procedencia-codigo.md`) |
-| [portmaster-unity](https://github.com/wild1walker/portmaster-unity) | player Unity no PortMaster (rotas `mono-arm64`, `il2cpp-arm64`, `apk`; armhf só na tag `last-armhf`) |
-| [FAQ PortMaster](https://portmaster.games/contribute/) | como contribuir: portar, documentar, testar |
-
-Detalhe em `port-knowledge/entries/fontes-publicas-ports.md`.
 
 ## O que vem
 
@@ -83,17 +60,9 @@ python3 exitwatch.py "$GAMEDIR" meujogo.aarch64 &        # no launcher: Select+S
 
 ## Regras que o kit impõe ao agente
 
-- Só jogo e dados fornecidos pelo usuário; nunca baixar jogo/APK nem distribuir dados de jogo, chaves ou credenciais.
-- **Regra primária: fazer todo o esforço possível para o jogo rodar.** Não pare no primeiro bloqueio.
-- A regra antiga de não contornar licença/DRM e tratar PairIP como algo a não remover **foi revogada pelo
-  dono do kit em 10/12/2026** — não use essa regra para parar um port; analise o caminho técnico pelos
-  méritos dele (ver `AGENTS.md`).
-- **Procedência de código (regra do NextOS):** código que só existe dentro de um port de terceiro, sem ter
-  sido distribuído pelo autor, é descartado — não use, não copie, não compile, não distribua. Nesse caso,
-  tente criar o motor/runtime do zero.
+- Só jogo e dados fornecidos pelo usuário; nunca baixar jogo/APK nem distribuir dados de jogo.
+- Não contornar DRM, licença ou ativação online.
 - Sucesso só com evidência: captura de tela ou confirmação do usuário; processo vivo e áudio não provam imagem.
-- Teste com limite de tempo próprio e restauração do EmulationStation garantida no console; meça o gargalo
-  com números antes de trocar configuração, uma variável por vez.
 - O console é do usuário: avisar antes de parar o EmulationStation, restaurar o que mudou.
 
 ## Manter a base

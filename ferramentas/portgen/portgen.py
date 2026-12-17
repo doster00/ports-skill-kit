@@ -22,18 +22,18 @@ ENGINE_LIBS = (
     ('unity', 'libunity.so'), ('gamemaker', 'libyoyo.so'), ('godot', 'libgodot_android.so'),
     ('unreal', 'libUE4.so'), ('unreal', 'libUnreal.so'), ('cocos2d', 'libcocos2djs.so'), ('cocos2d', 'libcocos2dcpp.so'),
 )
-# Sinais de protecao sao avisos, nao bloqueio (regra antiga revogada em 10/12/2026).
-# Indicadores de repack, por si so, sao avisos.
+# Sinais de protecao bloqueiam o port. Indicadores de repack e PairIP, por si so, sao avisos:
+# distribuimos so a estrutura do port, o APK e de quem o fornece (politica da base, ROUTES.md; apkport v2 idem).
 BLOCK_LIBS = {
 }
 WARN_LIBS = {
-    'libpairipcore.so': 'PairIP (protecao do Google Play)',
+    'libpairipcore.so': 'PairIP (protecao do Google Play): distribuimos so a estrutura, o APK e de quem o fornece',
     'libAPKVISION.so': 'repack de terceiros (APKVISION)',
     'libstub.so': 'possivel repack de terceiros (libstub)',
 }
 BLOCK_DEX = {}
 WARN_DEX = {
-    b'com/pairip': 'PairIP (protecao do Google Play)',
+    b'com/pairip': 'PairIP (protecao do Google Play): distribuimos so a estrutura',
     b'com/google/android/vending/licensing': 'biblioteca de licenca do Google Play (LVL)',
     b'AntiPiracy': 'classe anti-pirataria',
 }
@@ -191,7 +191,7 @@ def inspect(path):
     if any(re.search(r'(?i)(^|[-_.])(mod|mods|modded|cracked|apkvision)([-_.]|$)', a) for a in r['apks']):
         r['warnings'].append('nome de arquivo indica APK modificado; confirme a reproducao com uma copia original')
     if 'com.android.vending.CHECK_LICENSE' in permissions:
-        r['warnings'].append('o manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, registre o sinal e avalie o caminho tecnico (a regra antiga de parar o port foi revogada em 10/12/2026)')
+        r['warnings'].append('o manifest pede CHECK_LICENSE: se o jogo parar em verificacao de licenca, pare o port (nao contornar)')
 
     for engine, lib in ENGINE_LIBS:
         if lib in libs_all:
@@ -425,9 +425,7 @@ Este port foi gerado pelo portgen, feito com ajuda do Claude (Anthropic), e esta
 NOTICE_UNITY = """
 ## %(loader)s (loader; licenca a confirmar com o projeto NextOS)
 Loader Android/Unity do projeto NextOS. %(patch)s O codigo-fonte do loader nao foi lido por este projeto; confirme a
-licenca e o codigo-fonte no repositorio original antes de redistribuir. Procedencia: so use codigo de runtime
-distribuido pelo autor/fonte oficial; codigo que so existe dentro de um port de terceiro e descartado
-(ver a regra de procedencia no kit, `port-knowledge/entries/procedencia-codigo.md`).
+licenca e o codigo-fonte no repositorio original antes de redistribuir.
 
 ## libdtr-adapter.so (GPL-3.0-or-later)
 Adaptador LD_PRELOAD para ports deste tipo; codigo-fonte em `adapter/dtr-adapter.c`.

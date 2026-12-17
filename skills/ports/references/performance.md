@@ -43,3 +43,11 @@ Build otimizado com símbolos separados; preserve build-id e símbolos da versã
 Adicione contadores/tempos monotônicos opcionais para uploads/conversões de textura, compilação de shaders, tradução de API, áudio e espera de apresentação. Agregue periodicamente; não faça log a cada chamada quente. Evite flush/sincronização GPU só para medir CPU: tempo de submissão não é duração GPU. Desligue instrumentação por padrão.
 
 Fontes técnicas: https://www.kernel.org/doc/html/latest/admin-guide/perf-security.html e https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-record.txt . Consulte detalhes atuais apenas quando necessários.
+
+## Térmico e teto de CPU (16/12/2026)
+
+- Amostre `cur_freq` da GPU, `scaling_cur_freq` da CPU e a temperatura a cada 5 s; o `load` do devfreq engana.
+- `min_freq = max_freq` mudando sozinho na GPU = `power_allocator` (trip 75 °C), não daemon. Teto de CPU no launcher, restaurado
+  no `trap EXIT`, rende mais q/s que o clock máximo: Death's Door 1608 MHz → 13,6–15,4 q/s; Ninja Gaiden CPU 1416 + GPU 700 = 20,3.
+  Entrada: `port-knowledge/entries/teto-cpu-orcamento-termico.md`.
+- Antes de concluir "não depende de pixel", confira o viewport real (`port-knowledge/entries/apk-unity-escala-de-render.md`).

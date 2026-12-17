@@ -24,5 +24,8 @@ Responda em português (pt-BR).
 | `captures/`, `gamedata/`, `build/`, `dist/` | locais, fora do Git |
 
 ## Ao terminar
+Antes de entregar: registre no `STATUS.md` se a apresentação gira em painel retrato (RG52 720x1280) e como o launcher
+trata isso (`{{WORKSPACE}}/port-knowledge/entries/pacote-entrega-checklist.md`, item "Orientação do painel").
+
 Atualize `STATUS.md`, a linha do port em `{{WORKSPACE}}/port-knowledge/PORTS.md` e, se a lição servir a outro jogo,
 uma entrada em `{{WORKSPACE}}/port-knowledge/entries/`.

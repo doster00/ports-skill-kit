@@ -37,6 +37,9 @@
   (script de busca no STATUS do Torchlight) e troque por cortes registrados no `patches.py` do perfil provisório (`CUTS = {build_id: [(off, orig, novo, motivo)]}`,
   bytes originais conferidos pelo `patch_nso`). Gerador pronto: `<ports>/torchlight2/scripts/gen-res-patches.py`. Use com `DM_OPMODE=0`.
   Torchlight: 640x360 manteve a interface correta e dobrou o fps do 720p.
+- **Unity de Switch (Minishoot 1.0.6, 09/12/2026):** o down res só pega em **modo dock**. A função de resolução faz `GetOperationMode==1 → mov #0x780/#0x438`
+  (dois ramos, 4 MOVZ); `DM_DISPLAY_W/H` não tem efeito porque não há o import. Trocar só as constantes do dock e rodar com `DM_OPMODE=1`.
+  Gerador: `<ports>/minishootadventure/scripts/gen-res-patches.py`. 960x540 no RG43H: título de 25 → 60 fps, interface certa.
 
 ## `patch_nso`: tabela de saltos com a base copiada
 
@@ -54,3 +57,17 @@
 
 - Torchlight II: heap anônimo do jogo ~560 MB no menu e >1,3 GB ao carregar a fase; OOM mesmo com zram extra de 1,5 GB (taxa ~2,6:1). Jogo de Switch
   feito para 3+ GB precisa de corte de memória no próprio jogo (ou console de 2 GB) antes de qualquer otimização de fps.
+
+## Mali-G31 (Vulkan 1.0): SIGSEGV na libmali com pixel shaders que usam subgrupo
+
+- Sintoma (Minishoot Switch, Unity 2022.3, R36S, 09/12/2026): `CRASH sig=11 ... libmali.so+0x83cd3c` na thread "NVN queue repla" ao montar um pipeline,
+  logo depois de `[RED] ... módulo SPIR-V 0x10300 com instruções de subgrupo: vai ao driver 1.0 como veio`. O log de início mostra
+  `subgroup operations in stages 0x7fffffff (0 of them)`.
+- Causa: no Vulkan 1.0 não existe `VkPhysicalDeviceSubgroupProperties`; o host fica com `g_sg_stages = ALL` e não aciona o `spv_limits`,
+  que já sabe reescrever (pixel shader: lanes do quad 2x2 pelo `FragCoord` e `OpGroupNonUniformShuffle` por derivadas finas; outros estágios: uma lane).
+  Unity 2022 usa SHFL+FSWZADD (derivadas) em URP Particles/Unlit, TMP SDF, UI: 68 de 4.858 módulos no Minishoot. Infernax/CE (2020.3) não tinham.
+- Correção: `DM_VK_SG_STAGES=<máscara>` (0 no G31) via patch idempotente `<ports>/minishootadventure/src/dmpatch/ms-patches.py`
+  (aplicado pelo `build-nvn.sh` do port; sem a variável o host age igual). Conferir no log: `the GPU runs subgroup operations in stages 0 only`.
+- Achar os módulos: `spirv-dis X.spv | grep OpGroupNonUniform` (a capacidade declarada sozinha não conta) e cruzar o hash com `build/nvn/map.tsv`.
+- Minishoot também bate no muro de memória do R36S (heap do Unity >1,6 GB só nos objetos globais, antes do título; zram deflate 4,6:1 não basta).
+  `SMAPS=` em `<ports>/minishootadventure/scripts/r36s-boot.sh` + `smaps.awk` separam heap anônimo de GPU/arquivos em segundos escolhidos.
