@@ -1,12 +1,12 @@
 #!/bin/bash
-# apkport-remote.sh: lado do console do ciclo automatico (apkport deploy/run/auto).
-# Enviado para /tmp a cada sessao; nao instala nada. Uso: apkport-remote.sh <comando> [args]
-#   probe                         aparelho, sistema, ferramentas (uma linha chave=valor por item)
-#   start <pasta-do-jogo> <cmd>   abre o jogo destacado (setsid), grava o PID em /tmp/apkport-run/pid
-#   status                        vivo=0|1, segundos, RSS, ultima linha do log
-#   shot <nome>                   captura a tela (kmsgrab): /tmp/apkport-run/<nome>.png e .gray (64x36)
-#   stop                          termina o jogo (TERM, depois KILL) e devolve o frontend
-#   collect <pasta-do-jogo>       junta logs, dmesg e memoria em /tmp/apkport-run/collect.txt
+# apkport-remote.sh: console side of the automatic cycle (apkport deploy/run/auto).
+# Sent to /tmp each session; installs nothing. Usage: apkport-remote.sh <command> [args]
+#   probe                         device, system, tools (one key=value line per item)
+#   start <game-folder> <cmd>     opens the game detached (setsid), writes the PID to /tmp/apkport-run/pid
+#   status                        alive=0|1, seconds, RSS, last log line
+#   shot <name>                   captures the screen (kmsgrab): /tmp/apkport-run/<name>.png and .gray (64x36)
+#   stop                          ends the game (TERM, then KILL) and gives the frontend back
+#   collect <game-folder>         gathers logs, dmesg and memory into /tmp/apkport-run/collect.txt
 set -u
 R=/tmp/apkport-run
 mkdir -p "$R"
@@ -34,10 +34,10 @@ probe() {
 
 start() {
 	local dir=$1; shift
-	[ -d "$dir" ] || { echo "erro=pasta $dir nao existe"; exit 2; }
+	[ -d "$dir" ] || { echo "error=folder $dir does not exist"; exit 2; }
 	rm -f "$R"/pid "$R"/start "$R"/*.png "$R"/*.gray "$R"/exit
 	date +%s >"$R/start"
-	# O lider da sessao nova grava o proprio PID: assim stop nunca atinge a sessao de quem chamou.
+	# The new session leader writes its own PID: that way stop never hits the caller's session.
 	cd "$dir" || exit 2
 	setsid bash -c 'echo $$ >'"$R"'/pid; "$@"; echo $? >'"$R"'/exit' apkport-run "$@" </dev/null >"$R/stdout.log" 2>&1 &
 	for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$R/pid" ] && break; sleep 0.2; done
@@ -58,7 +58,7 @@ status() {
 	echo "alive=$alive"
 	echo "elapsed=$(( $(date +%s) - $(cat "$R/start" 2>/dev/null || date +%s) ))"
 	[ -f "$R/exit" ] && echo "exit=$(cat "$R/exit")"
-	# maior processo do grupo da sessao (o jogo), para RSS
+	# largest process of the session group (the game), for RSS
 	local sid; sid=$( [ "$alive" = 1 ] && game_sid "$pid" )
 	if [ -n "$sid" ]; then
 		ps -e -o sid=,pid=,rss=,comm= 2>/dev/null | awk -v s="$sid" '$1==s' | sort -k3 -n | tail -1 |
@@ -69,11 +69,11 @@ status() {
 
 shot() {
 	local n=${1:-shot}
-	command -v ffmpeg >/dev/null || { echo "shot=sem-ffmpeg"; return; }
+	command -v ffmpeg >/dev/null || { echo "shot=no-ffmpeg"; return; }
 	as_root ffmpeg -loglevel error -y -f kmsgrab -i - -frames:v 1 -vf hwdownload,format=bgr0 "$R/$n.png" 2>"$R/$n.err" &&
 	as_root ffmpeg -loglevel error -y -i "$R/$n.png" -vf scale=64:36,format=gray -f rawvideo "$R/$n.gray" 2>>"$R/$n.err"
 	as_root chmod a+r "$R/$n.png" "$R/$n.gray" 2>/dev/null
-	if [ -s "$R/$n.gray" ]; then echo "shot=$R/$n.png"; else echo "shot=falhou $(head -c 200 "$R/$n.err" | tr '\n' ' ')"; fi
+	if [ -s "$R/$n.gray" ]; then echo "shot=$R/$n.png"; else echo "shot=failed $(head -c 200 "$R/$n.err" | tr '\n' ' ')"; fi
 }
 
 stop() {
@@ -86,7 +86,7 @@ stop() {
 		pids=$(ps -e -o sid=,pid= | awk -v s="$sid" '$1==s{print $2}')
 		[ -n "$pids" ] && as_root kill -KILL $pids 2>/dev/null
 	fi
-	# o run-console.sh do portgen devolve o frontend no trap; se nao devolveu, devolve aqui
+	# portgen's run-console.sh gives the frontend back in its trap; if it did not, do it here
 	sleep 1
 	systemctl is-active --quiet emulationstation 2>/dev/null || as_root systemctl start emulationstation 2>/dev/null
 	echo "stopped=1"
@@ -101,7 +101,7 @@ collect() {
 		done
 		local s; s=$(cat "$dir/latest-session" 2>/dev/null)
 		if [ -n "$s" ] && [ -d "$s" ]; then
-			echo "=== sessao $s"; ls -la "$s"
+			echo "=== session $s"; ls -la "$s"
 			for f in "$s"/*.log; do [ -f "$f" ] && { echo "=== $f (fim)"; tail -n 80 "$f"; }; done
 		fi
 		echo "=== stdout"; tail -n 80 "$R/stdout.log" 2>/dev/null
@@ -118,5 +118,5 @@ case "$cmd" in
 	shot) shot "$@" ;;
 	stop) stop ;;
 	collect) collect "$@" ;;
-	*) echo "uso: $0 probe|start|status|shot|stop|collect"; exit 2 ;;
+	*) echo "usage: $0 probe|start|status|shot|stop|collect"; exit 2 ;;
 esac

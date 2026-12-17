@@ -1,13 +1,13 @@
-"""Backends: quem de fato gera o port para cada rota.
+"""Backends: what actually generates the port for each route.
 
-O apkport nao reimplementa os geradores que ja funcionam. Ele escolhe, na ordem de tentativa, entre:
+apkport does not reimplement generators that already work. It chooses, in order of attempt, among:
 
-  portgen-unity      portgen (moldes dArkOS): unity6-gles3 (Unity 2022+ IL2CPP) ou dtr-loader (ate 2021)
+  portgen-unity      portgen (dArkOS templates): unity6-gles3 (Unity 2022+ IL2CPP) or dtr-loader (up to 2021)
   portgen-gamemaker  portgen: gmloader-next
-  pmunity-apk        portmaster-unity, rota D (o player Android do proprio jogo via ua_host/ua_host64)
-  apkport            o scaffold do proprio apkport (Godot, LOVE, loader .so; e Unity/GameMaker sem as ferramentas acima)
+  pmunity-apk        portmaster-unity, route D (the game's own Android player via ua_host/ua_host64)
+  apkport            apkport's own scaffold (Godot, LOVE, .so loader; and Unity/GameMaker without the tools above)
 
-Onde estao as ferramentas: --tool NOME=PASTA, variavel APKPORT_<NOME> (PORTGEN, PMUNITY) ou
+Where the tools live: --tool NAME=DIR, the APKPORT_<NAME> variable (PORTGEN, PMUNITY) or
 ~/.config/apkport/tools.json ({"portgen": "...", "pmunity": "..."}).
 """
 import json
@@ -18,34 +18,34 @@ import sys
 
 TOOL_FILES = {"portgen": "portgen.py", "pmunity": os.path.join("convert", "pmunity")}
 
-# Ajustes que cada backend aceita. As correcoes do catalogo (fixes.json) so usam estas chaves.
+# Settings each backend accepts. Catalog fixes (fixes.json) only use these keys.
 KNOBS = {
     "portgen-unity": {
-        "fps": "30 ou 60 (padrao 30)",
-        "zram": "MB de zram durante a sessao (jogo maior que a RAM)",
-        "swap_ab": "troca A e B",
-        "bool_safe": "bool.Parse nao lanca excecao (diagnostico de save que trava)",
-        "input_ids": "Input System novo que ignora o controle",
-        "noop": "metodos void a neutralizar, Classe::Metodo:nparams[,...]",
-        "load_libs": "bibliotecas extras a carregar",
-        "flag_files": "arquivos de opcao na pasta do jogo: fps60, cutscenes, pro, lowmem, cursor, shots",
+        "fps": "30 or 60 (default 30)",
+        "zram": "MB of zram during the session (game larger than RAM)",
+        "swap_ab": "swap A and B",
+        "bool_safe": "bool.Parse does not throw (diagnostic for a save that hangs)",
+        "input_ids": "new Input System that ignores the gamepad",
+        "noop": "void methods to neutralize, Class::Method:nparams[,...]",
+        "load_libs": "extra libraries to load",
+        "flag_files": "option files in the game folder: fps60, cutscenes, pro, lowmem, cursor, shots",
     },
     "portgen-gamemaker": {
-        "fps": "30 ou 60",
-        "zram": "MB de zram durante a sessao",
+        "fps": "30 or 60",
+        "zram": "MB of zram during the session",
     },
     "pmunity-apk": {
-        "abi": "arm64-v8a ou armeabi-v7a (player escolhido)",
-        "il2cpp": "Mono 32 bits compilado para IL2CPP arm64 (player.il2cpp)",
+        "abi": "arm64-v8a or armeabi-v7a (chosen player)",
+        "il2cpp": "32-bit Mono compiled to IL2CPP arm64 (player.il2cpp)",
     },
     "apkport": {
-        "ini": "chaves do conf/apkport.ini (render.*, quality.*, display.*)",
+        "ini": "conf/apkport.ini keys (render.*, quality.*, display.*)",
     },
 }
 
 
 def load_tools(explicit=None):
-    """Pastas das ferramentas externas, sem adivinhar caminhos pessoais."""
+    """Folders of the external tools, without guessing personal paths."""
     tools = {}
     cfg = os.path.join(os.path.expanduser("~"), ".config", "apkport", "tools.json")
     if os.path.isfile(cfg):
@@ -70,8 +70,8 @@ def _unity_major(v):
 
 
 def candidates(report, tools):
-    """Lista ordenada de tentativas para este APK. Cada item: backend, variante, motivo e se a
-    ferramenta esta disponivel. A primeira disponivel e a escolhida pelo `generate --backend auto`."""
+    """Ordered list of attempts for this APK. Each item: backend, variant, reason and whether the
+    tool is available. The first available one is chosen by `generate --backend auto`."""
     eng = report["engine"]["id"]
     abi = report.get("abi_selected")
     blockers = [f for f in report["flags"] if f["level"] == "blocker"]
@@ -88,26 +88,26 @@ def candidates(report, tools):
         major = _unity_major(u.get("version"))
         if u.get("backend") == "il2cpp" and abi == "arm64-v8a":
             if major and major >= 2022:
-                add("portgen-unity", "unity6-gles3", "Unity %s IL2CPP: molde testado no dArkOS (RG52)" % u.get("version"), "portgen")
-                add("pmunity-apk", "arm64-v8a", "player Android do jogo via ua_host64", "pmunity")
+                add("portgen-unity", "unity6-gles3", "Unity %s IL2CPP: template tested on dArkOS (RG52)" % u.get("version"), "portgen")
+                add("pmunity-apk", "arm64-v8a", "the game's Android player via ua_host64", "pmunity")
             else:
-                add("pmunity-apk", "arm64-v8a", "Unity %s IL2CPP: player do jogo via ua_host64" % u.get("version"), "pmunity")
-                add("portgen-unity", "dtr-loader", "dtr-loader (experimental: pacote de outro jogo gravado)", "portgen")
+                add("pmunity-apk", "arm64-v8a", "Unity %s IL2CPP: the game's player via ua_host64" % u.get("version"), "pmunity")
+                add("portgen-unity", "dtr-loader", "dtr-loader (experimental: package of another recorded game)", "portgen")
         elif u.get("backend") == "mono":
-            add("pmunity-apk", "armeabi-v7a", "Unity Mono: player armv7 do jogo (precisa de userland armhf)", "pmunity")
-            add("pmunity-apk", "il2cpp-arm64", "Unity Mono compilado para IL2CPP arm64 (sistemas so 64 bits)", "pmunity")
-        add("apkport", "unity-ua_host", "scaffold apkport com ua_host do portmaster-unity (binario fornecido a mao)")
+            add("pmunity-apk", "armeabi-v7a", "Unity Mono: the game's armv7 player (needs an armhf userland)", "pmunity")
+            add("pmunity-apk", "il2cpp-arm64", "Unity Mono compiled to IL2CPP arm64 (64-bit-only systems)", "pmunity")
+        add("apkport", "unity-ua_host", "apkport scaffold with ua_host from portmaster-unity (binary supplied by hand)")
     elif eng == "gamemaker":
         g = report.get("gamemaker", {})
         if g.get("yyc"):
-            add("apkport", "gamemaker-yyc", "YYC: so o scaffold manual (sem patch de bytecode)")
+            add("apkport", "gamemaker-yyc", "YYC: manual scaffold only (no bytecode patching)")
         else:
             add("portgen-gamemaker", "gmloadernext", "GameMaker VM: gmloader-next", "portgen")
-            add("apkport", "gamemaker", "scaffold apkport com gmloader-next fornecido a mao")
+            add("apkport", "gamemaker", "apkport scaffold with gmloader-next supplied by hand")
     elif eng in ("godot", "love"):
-        add("apkport", eng, "runtime do PortMaster")
+        add("apkport", eng, "PortMaster runtime")
     elif eng in ("native-activity", "native-jni", "sdl", "cocos2dx", "unreal", "defold", "solar2d", "haxe-lime"):
-        add("apkport", "so_loader", "loader .so proprio: ha codigo C a escrever (needs-work)")
+        add("apkport", "so_loader", "own .so loader: C code has to be written (needs-work)")
     return out
 
 
@@ -118,26 +118,26 @@ def pick(report, tools, wanted="auto"):
         for c in cands:
             if c["backend"] == bk and (not var or c["variant"] == var):
                 return c, cands
-        raise ValueError("backend %s nao se aplica a este APK (opcoes: %s)" % (
-            wanted, ", ".join("%s:%s" % (c["backend"], c["variant"]) for c in cands) or "nenhuma"))
+        raise ValueError("backend %s does not apply to this APK (options: %s)" % (
+            wanted, ", ".join("%s:%s" % (c["backend"], c["variant"]) for c in cands) or "none"))
     for c in cands:
         if c["available"]:
             return c, cands
-    raise ValueError("nenhum backend disponivel para este APK (%s). Tentativas: %s" % (
+    raise ValueError("no backend available for this APK (%s). Attempts: %s" % (
         report["engine"]["id"], "; ".join("%s:%s (%s)" % (c["backend"], c["variant"],
-                                                          "ok" if c["available"] else "ferramenta %s ausente" % c["tool"])
-                                         for c in cands) or "nenhuma rota"))
+                                                          "ok" if c["available"] else "tool %s missing" % c["tool"])
+                                         for c in cands) or "no route"))
 
 
 def _slug(s):
-    return re.sub(r"[^a-z0-9]", "", s.lower()) or "jogo"
+    return re.sub(r"[^a-z0-9]", "", s.lower()) or "game"
 
 
 def generate_portgen(cand, report, src, out, title, slug, knobs, tools, targets="rg52", dev=None):
-    """Chama `portgen new --yes` e devolve onde ficou o port."""
+    """Call `portgen new --yes` and return where the port ended up."""
     pg = os.path.join(tools["portgen"]["path"], "portgen.py")
     cmd = [sys.executable, pg, "new", src, "--yes", "--name", title, "--slug", _slug(slug),
-           "--dev", dev or "detentores de direitos do jogo", "--targets", targets,
+           "--dev", dev or "the game's rights holders", "--targets", targets,
            "--fps", str(knobs.get("fps", 30)), "--out", out]
     if knobs.get("zram"):
         cmd += ["--zram", str(knobs["zram"])]
@@ -148,17 +148,17 @@ def generate_portgen(cand, report, src, out, title, slug, knobs, tools, targets=
         cmd += ["--noop", knobs.get("noop") or "-", "--load-libs",
                 knobs.get("load_libs") or " ".join(report.get("unity", {}).get("load_libs", [])) or "-"]
     p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
-    m = re.search(r"Gerado em: (.+)", p.stdout)
+    m = re.search(r"(?:Generated in|Gerado em): (.+)", p.stdout)
     if p.returncode not in (0, 1) or not m:
-        raise RuntimeError("portgen falhou (codigo %d): %s" % (p.returncode, (p.stderr or p.stdout)[-800:]))
+        raise RuntimeError("portgen failed (code %d): %s" % (p.returncode, (p.stderr or p.stdout)[-800:]))
     port = m.group(1).strip()
     game = os.path.join(port, _slug(slug))
     for flag in knobs.get("flag_files", []):
         if flag in ("fps60", "cutscenes", "pro", "lowmem", "cursor", "shots"):
             open(os.path.join(game, flag), "w").close()
-    problems = re.findall(r"PROBLEMA: (.+)", p.stdout)
+    problems = re.findall(r"(?:PROBLEM|PROBLEMA): (.+)", p.stdout)
     return {"backend": cand["backend"], "variant": cand["variant"], "port_dir": port, "game_dir": game,
             "launcher": os.path.join(port, title + ".sh"), "problems": problems, "knobs": knobs,
-            # run-console.sh para o frontend, roda o jogo e devolve o frontend (o mesmo caminho do menu)
+            # run-console.sh stops the frontend, runs the game and gives the frontend back (same path as the menu)
             "run_cmd": "bash ./run-console.sh 0", "data_dir": None, "log_file": "launch.log",
             "stdout": p.stdout[-2000:]}

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Extrai de cada .NVN (GLSLC do NVN, SDK 8.x) o que o compilador deixou em texto:
-  - o fonte original do shader e os includes (#MSDB ... SOURCE_FILE / INCLUDED_FILE), com as #define da permutação;
-  - o assembly NV_gpu_program5 (!!NVvp5.0 / !!NVfp5.0) com o mapa de uniforms (#var nome : buffer[b][offset]);
-  - o disassembly Maxwell (!!SPA).
-Serve a qualquer jogo Switch cujos .NVN/.bnsh tenham sido compilados com informação de depuração.
+"""Extracts from each .NVN (NVN GLSLC, SDK 8.x) what the compiler left as text:
+  - the original shader source and its includes (#MSDB ... SOURCE_FILE / INCLUDED_FILE), with the permutation's #defines;
+  - the NV_gpu_program5 assembly (!!NVvp5.0 / !!NVfp5.0) with the uniform map (#var name : buffer[b][offset]);
+  - the Maxwell disassembly (!!SPA).
+Works for any Switch game whose .NVN/.bnsh files were compiled with debug information.
 
-Uso: python -I nvn_extract_src.py <pasta com .NVN> <pasta de saída>
-Saída por programa: <nome>.src (fonte), <nome>.nvasm (NVvp/NVfp), <nome>.spa; includes/<arquivo>; index.json."""
+Usage: python -I nvn_extract_src.py <folder with .NVN> <output folder>
+Output per program: <name>.src (source), <name>.nvasm (NVvp/NVfp), <name>.spa; includes/<file>; index.json."""
 import re, glob, os, sys, json
 
 MSDB = re.compile(rb'#MSDB: \(([^:()]+):(\d+):(\d+):(SOURCE_FILE|INCLUDED_FILE)\)"')
 
 
 def cstring(d, i):
-    """Lê uma string entre aspas com escapes C a partir de d[i] (logo após a aspa de abertura)."""
+    """Reads a quoted string with C escapes starting at d[i] (right after the opening quote)."""
     out = bytearray(); n = len(d)
     while i < n:
         c = d[i]
@@ -23,7 +23,7 @@ def cstring(d, i):
             out += {0x6e: b'\n', 0x72: b'\r', 0x74: b'\t', 0x22: b'"', 0x5c: b'\\', 0x30: b'\0'}.get(e, bytes([0x5c, e]))
             continue
         out.append(c); i += 1
-    raise ValueError('string sem fim')
+    raise ValueError('unterminated string')
 
 
 def texts(d):
@@ -53,7 +53,7 @@ def main(src, dst):
                 open(os.path.join(dst, name + '.src'), 'w', newline='\n').write(text)
                 entry['source'] = name + '.src'
             else:
-                # o nome do include vem antes, em #MSDB: (...:INCLUDED_FILE) com o caminho; usamos o rótulo do MSDB
+                # the include name comes earlier, in #MSDB: (...:INCLUDED_FILE) with the path; we use the MSDB label
                 label = m.group(1).decode()
                 path = os.path.join(dst, 'includes', label + '.inc')
                 if not os.path.exists(path): open(path, 'w', newline='\n').write(text)
@@ -65,8 +65,8 @@ def main(src, dst):
                 entry[ext] = magic.decode()
         index[name] = entry
     json.dump(index, open(os.path.join(dst, 'index.json'), 'w'), indent=1)
-    print(len(index), 'programas;', sum('source' in e for e in index.values()), 'com fonte;',
-          sum('nvasm' in e for e in index.values()), 'com NVasm;', sum('spa' in e for e in index.values()), 'com SPA')
+    print(len(index), 'programs;', sum('source' in e for e in index.values()), 'with source;',
+          sum('nvasm' in e for e in index.values()), 'with NVasm;', sum('spa' in e for e in index.values()), 'with SPA')
 
 
 if __name__ == '__main__':

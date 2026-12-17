@@ -1,53 +1,53 @@
-# Desempenho: localizar antes de corrigir
+# Performance: locate before fixing
 
-Use `tools/handheld/handheld.py` e o README correspondente, compartilhados com a skill dArkOS.
+Use `tools/handheld/handheld.py` and its README, shared with the dArkOS skill.
 
-## Ciclo
+## Cycle
 
-1. Escolha cena/save/ação repetível, aquecimento e duração. Registre resolução, limite de FPS, qualidade, backend e versões. Não compare menu com combate.
-2. `probe` no aparelho detecta arquivos/recursos disponíveis; presença de perf não garante permissão ou PMU funcional.
-3. `collect` por 30–60 segundos fornece CPU por TID, frequência/temperatura, memória, falhas de página e I/O. Comece em 1 Hz. O coletor não inicia nem encerra o jogo.
-4. Abra `summary.json`; se uma thread concentra CPU, use `profile` no PID ou TID relevante. Amostras de CPU não mostram diretamente onde uma thread dormiu.
-5. Preserve `perf.data`, mapas e binário correspondente para simbolização. Sem símbolos, reporte biblioteca/endereço; não invente função. Código gerado/JIT e bibliotecas carregadas por loaders próprios podem exigir mapas/símbolos adicionais.
-6. Se a suspeita for espera, escolha uma captura curta de escalonamento ou instrumentação de bloqueios. `strace`/ftrace podem perturbar o processo; use filtros e duração limitada, não tracing global contínuo.
-7. Faça alteração isolada, repita a cena e `compare`. Confirme visual/áudio/controle; compare coleta ligada/desligada e repita execuções para distinguir ruído de ganho.
+1. Choose a repeatable scene/save/action, a warm-up and a duration. Record resolution, FPS cap, quality, backend and versions. Do not compare a menu with combat.
+2. `probe` on the device detects the available files/resources; the presence of perf does not guarantee permission or a working PMU.
+3. `collect` for 30–60 seconds provides CPU per TID, frequency/temperature, memory, page faults and I/O. Start at 1 Hz. The collector does not start or stop the game.
+4. Open `summary.json`; if one thread concentrates the CPU, use `profile` on the relevant PID or TID. CPU samples do not directly show where a thread slept.
+5. Keep `perf.data`, maps and the matching binary for symbolization. Without symbols, report library/address; do not invent a function. Generated/JIT code and libraries loaded by custom loaders may need extra maps/symbols.
+6. If waiting is the suspect, choose a short scheduling capture or lock instrumentation. `strace`/ftrace can disturb the process; use filters and a limited duration, not continuous global tracing.
+7. Make one isolated change, repeat the scene and `compare`. Confirm visuals/audio/controls; compare collection on and off and repeat runs to tell noise from gain.
 
-## Leitura correta
+## Reading it correctly
 
-- CPU usa escala 100% = um núcleo lógico ocupado. O processo pode passar de 100%; uma thread pode migrar de núcleo. Uma thread a 88% não prova serialização como causa nem necessidade de paralelizar.
-- Perfil amostrado mostra participação nas amostras, não tempo exato de cada chamada. Custos inclusivos de pilhas se sobrepõem; não some como exclusivos.
-- Frequência baixa + temperatura alta é indício, não prova isolada de throttling. Leia também limites/governor e eventos disponíveis.
-- FPS de apresentação não prova imagem nem trabalho útil. Meça intervalos no ponto explicitamente identificado. O importador aceita `frame_ms` de instrumentação externa, não fabrica FPS a partir de CPU.
-- Ausência de métricas GPU ou frames é `null`/limitação. Não concluir CPU-bound só porque não há contador GPU.
-- Redução de resolução pode ajudar a discriminar custos, mas também altera trabalho de CPU; sozinha não demonstra gargalo GPU.
+- CPU uses a scale where 100% = one busy logical core. A process can exceed 100%; a thread can migrate between cores. A thread at 88% proves neither serialization as the cause nor a need to parallelize.
+- A sampled profile shows share of the samples, not the exact time of each call. Inclusive stack costs overlap; do not add them up as exclusive.
+- Low frequency + high temperature is a hint, not isolated proof of throttling. Also read the limits/governor and available events.
+- Presentation FPS proves neither the image nor useful work. Measure intervals at an explicitly identified point. The importer accepts `frame_ms` from external instrumentation; it does not fabricate FPS from CPU.
+- Missing GPU or frame metrics are `null`/a limitation. Do not conclude CPU-bound just because there is no GPU counter.
+- Lowering the resolution can help separate costs, but it also changes CPU work; on its own it does not demonstrate a GPU bottleneck.
 
-## Métodos já validados nos ports (dez/2026)
+## Methods already validated in ports (Dec 2026)
 
-- **Teto primeiro:** descubra se o limite é thread do jogo, thread de render, GPU ou apresentação (1 pixel por draw, ABBA,
-  frequência fixa). Taxa presa num degrau (20/30) costuma ser apresentação/vblank, não trabalho. `port-knowledge/entries/achar-o-teto-e-medir.md`.
-- **Quadro a quadro em Unity (ua_host):** `UA_FRAME_LOG` + `tools/device/framesum.py frames.txt <de> <ate> [alvo_ms]` classifica
-  cada quadro lento em GC, swap, falta de página, leitura ou nada, com temperatura e relógios na janela.
-- **GPU por draw:** glFinish por draw só em build diagnóstico (ex.: `GB_FBO_STATS=3`); o custo costuma estar em 1–3 shaders.
-  `port-knowledge/entries/gpu-por-draw-shaders-do-jogo.md`.
-- **Relógios e calor (RK3326):** `port_clocks.py` (terceiros, zip do Infernax) fixa DDR 666/GPU 520 com recuo a 82 °C. Compare
-  execuções só com temperatura parecida; registre `thermal_zone*` antes e depois. Ganho que some na segunda rodada é calor.
-- **Memória:** RSS + swap no pico; GPU Mali em `/sys/kernel/debug/mali0/gpu_memory` (aparece como file-rss);
-  Vulkan por objeto com `tools/gpu/vkmemlog/` (via `LD_LIBRARY_PATH`, não `LD_PRELOAD`).
-- **Espera sem CPU:** uprobes (`perf probe`) em IL2CPP/nativo mostram onde o jogo está parado; não serve para `.so` mapeado rwx
-  por loader próprio (use gdb). `port-knowledge/entries/il2cpp-uprobes-perf.md`.
+- **Ceiling first:** find out whether the limit is the game thread, the render thread, the GPU or presentation (1 pixel per draw, ABBA,
+  fixed frequency). A rate stuck on a step (20/30) is usually presentation/vblank, not work. `port-knowledge/entries/find-the-ceiling-and-measure.md`.
+- **Frame by frame in Unity (ua_host):** `UA_FRAME_LOG` + `tools/device/framesum.py frames.txt <from> <to> [target_ms]` classifies
+  each slow frame as GC, swap, page fault, read or nothing, with temperature and clocks in the window.
+- **GPU per draw:** glFinish per draw only in a diagnostic build (e.g. `GB_FBO_STATS=3`); the cost is usually in 1–3 shaders.
+  `port-knowledge/entries/gpu-per-draw-game-shaders.md`.
+- **Clocks and heat (RK3326):** `port_clocks.py` (third party, from the Infernax zip) pins DDR 666/GPU 520 with a back-off at 82 °C. Compare
+  runs only at similar temperatures; record `thermal_zone*` before and after. A gain that disappears on the second run is heat.
+- **Memory:** RSS + swap at the peak; Mali GPU in `/sys/kernel/debug/mali0/gpu_memory` (shows up as file-rss);
+  Vulkan per object with `tools/gpu/vkmemlog/` (via `LD_LIBRARY_PATH`, not `LD_PRELOAD`).
+- **Waiting without CPU:** uprobes (`perf probe`) in IL2CPP/native show where the game is stopped; they do not work for a `.so` mapped rwx
+  by a custom loader (use gdb). `port-knowledge/entries/il2cpp-uprobes-perf.md`.
 
-## Instrumentação dos nossos loaders
+## Instrumenting our loaders
 
-Build otimizado com símbolos separados; preserve build-id e símbolos da versão executada. Considere `-g -fno-omit-frame-pointer` em build diagnóstico, verificando efeito no desempenho. `fp` depende de frame pointers; `dwarf` depende de suporte de unwinding e aumenta volume/overhead. Não recompile o jogo fechado por suposição.
+Optimized build with separate symbols; keep the build-id and symbols of the version that ran. Consider `-g -fno-omit-frame-pointer` in a diagnostic build, checking the effect on performance. `fp` depends on frame pointers; `dwarf` depends on unwinding support and increases volume/overhead. Do not recompile the closed game on assumption.
 
-Adicione contadores/tempos monotônicos opcionais para uploads/conversões de textura, compilação de shaders, tradução de API, áudio e espera de apresentação. Agregue periodicamente; não faça log a cada chamada quente. Evite flush/sincronização GPU só para medir CPU: tempo de submissão não é duração GPU. Desligue instrumentação por padrão.
+Add optional monotonic counters/timers for texture uploads/conversions, shader compilation, API translation, audio and presentation wait. Aggregate periodically; do not log every hot call. Avoid GPU flush/sync just to measure CPU: submission time is not GPU duration. Leave instrumentation off by default.
 
-Fontes técnicas: https://www.kernel.org/doc/html/latest/admin-guide/perf-security.html e https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-record.txt . Consulte detalhes atuais apenas quando necessários.
+Technical sources: https://www.kernel.org/doc/html/latest/admin-guide/perf-security.html and https://github.com/torvalds/linux/blob/master/tools/perf/Documentation/perf-record.txt . Look up current details only when needed.
 
-## Térmico e teto de CPU (16/12/2026)
+## Thermal and CPU ceiling (2026-12-16)
 
-- Amostre `cur_freq` da GPU, `scaling_cur_freq` da CPU e a temperatura a cada 5 s; o `load` do devfreq engana.
-- `min_freq = max_freq` mudando sozinho na GPU = `power_allocator` (trip 75 °C), não daemon. Teto de CPU no launcher, restaurado
-  no `trap EXIT`, rende mais q/s que o clock máximo: Death's Door 1608 MHz → 13,6–15,4 q/s; Ninja Gaiden CPU 1416 + GPU 700 = 20,3.
-  Entrada: `port-knowledge/entries/teto-cpu-orcamento-termico.md`.
-- Antes de concluir "não depende de pixel", confira o viewport real (`port-knowledge/entries/apk-unity-escala-de-render.md`).
+- Sample the GPU `cur_freq`, the CPU `scaling_cur_freq` and the temperature every 5 s; the devfreq `load` is misleading.
+- `min_freq = max_freq` changing on its own on the GPU = `power_allocator` (trip 75 °C), not a daemon. A CPU cap in the launcher, restored
+  in `trap EXIT`, yields more q/s than the maximum clock: Death's Door 1608 MHz → 13.6–15.4 q/s; Ninja Gaiden CPU 1416 + GPU 700 = 20.3.
+  Entry: `port-knowledge/entries/cpu-cap-thermal-budget.md`.
+- Before concluding "does not depend on pixels", check the real viewport (`port-knowledge/entries/apk-unity-render-scale.md`).

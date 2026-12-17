@@ -1,31 +1,31 @@
-# {{NAME}} — instruções para agentes
+# {{NAME}} — instructions for agents
 
-Hub da base: `{{WORKSPACE}}`. Se ainda não leu, leia `{{WORKSPACE}}/AGENTS.md` (regras e receitas).
-Responda em português (pt-BR).
+Knowledge base hub: `{{WORKSPACE}}`. If you have not read it yet, read `{{WORKSPACE}}/AGENTS.md` (rules and recipes).
+Reply in the user's language.
 
-## O port
-- Jogo / versão / loja:
-- Engine e build (ex.: Unity 2019.4 Mono, GameMaker VM):
-- Rota (ver `{{WORKSPACE}}/port-knowledge/ROUTES.md`):
-- Console alvo:
-- Onde estão os dados do jogo (nunca distribuir):
+## The port
+- Game / version / store:
+- Engine and build (e.g. Unity 2019.4 Mono, GameMaker VM):
+- Route (see `{{WORKSPACE}}/port-knowledge/ROUTES.md`):
+- Target console:
+- Where the game data lives (never distribute):
 
-## Retomar
-1. Leia `STATUS.md` (estado, evidência, próximo teste).
-2. Sintoma conhecido? `{{WORKSPACE}}/port-knowledge/INDEX.md`.
-3. Teste no console: `{{WORKSPACE}}/port-knowledge/TESTE-NO-CONSOLE.md`.
+## Resuming
+1. Read `STATUS.md` (state, evidence, next test).
+2. Known symptom? `{{WORKSPACE}}/port-knowledge/INDEX.md`.
+3. Testing on the console: `{{WORKSPACE}}/port-knowledge/DEVICE-TESTING.md`.
 
-## Arquivos desta pasta
-| Caminho | Conteúdo |
+## Files in this folder
+| Path | Contents |
 |---|---|
-| `STATUS.md` | estado atual curto |
-| `experiments/` | um registro por experimento relevante |
-| `src/`, `scripts/` | código e scripts do port |
-| `captures/`, `gamedata/`, `build/`, `dist/` | locais, fora do Git |
+| `STATUS.md` | short current state |
+| `experiments/` | one record per relevant experiment |
+| `src/`, `scripts/` | the port's code and scripts |
+| `captures/`, `gamedata/`, `build/`, `dist/` | local, outside Git |
 
-## Ao terminar
-Antes de entregar: registre no `STATUS.md` se a apresentação gira em painel retrato (RG52 720x1280) e como o launcher
-trata isso (`{{WORKSPACE}}/port-knowledge/entries/pacote-entrega-checklist.md`, item "Orientação do painel").
+## When finished
+Before handing over: record in `STATUS.md` whether the presentation rotates on a portrait panel (RG52 720x1280) and how the launcher
+handles it (`{{WORKSPACE}}/port-knowledge/entries/delivery-package-checklist.md`, item "Panel orientation").
 
-Atualize `STATUS.md`, a linha do port em `{{WORKSPACE}}/port-knowledge/PORTS.md` e, se a lição servir a outro jogo,
-uma entrada em `{{WORKSPACE}}/port-knowledge/entries/`.
+Update `STATUS.md`, the port's line in `{{WORKSPACE}}/port-knowledge/PORTS.md` and, if the lesson serves another game,
+an entry in `{{WORKSPACE}}/port-knowledge/entries/`.

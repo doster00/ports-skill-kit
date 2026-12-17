@@ -1,14 +1,15 @@
-"""Ciclo no aparelho por SSH: probe, deploy, run (com capturas), stop, collect.
+"""On-device cycle over SSH: probe, deploy, run (with screenshots), stop, collect.
 
-Precisa de `ssh` e `scp` no PATH; com senha, tambem de `sshpass` (Linux/WSL). Nada e gravado no
-console fora da pasta do port e de /tmp/apkport-run. O APK do jogador vai para a pasta do port,
-como o backend pede, e nunca entra no zip.
+Needs `ssh` and `scp` on the PATH; with a password, also `sshpass` (Linux/WSL). Nothing is written to the
+console outside the port folder and /tmp/apkport-run. The player's APK goes into the port folder,
+as the backend requires, and never goes into the zip.
 
-Niveis de uma tentativa (so o que da para ver de fora; menu e jogavel quem confirma e uma pessoa):
-  nao-abriu   o processo acabou antes de qualquer imagem
-  sem-imagem  todas as capturas sairam pretas (processo vivo ou nao)
-  imagem      alguma captura tem conteudo (pode ser a tela de preparo: confira o PNG)
-  caiu        teve imagem e depois o processo acabou antes do tempo
+Attempt levels (only what can be seen from outside; a person confirms menu and playable).
+The level names are machine values and stay as they are:
+  nao-abriu   did not open: the process ended before any image
+  sem-imagem  no image: every capture came out black (process alive or not)
+  imagem      image: some capture has content (may be the setup screen: check the PNG)
+  caiu        crashed: there was an image, then the process ended before the time limit
 """
 import os
 import shlex
@@ -22,7 +23,7 @@ RUN_DIR = "/tmp/apkport-run"
 
 
 class Device:
-    """Console por SSH. `local` roda tudo nesta maquina (teste do ciclo sem aparelho)."""
+    """Console over SSH. `local` runs everything on this machine (cycle test without a device)."""
 
     def __init__(self, target, password=None, port=22, timeout=10):
         self.local = target == "local"
@@ -43,7 +44,7 @@ class Device:
             cmd = self._wrap(["ssh", "-p", str(self.port)] + self.opts + [self.target, command])
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
         if check and p.returncode == 255 and not self.local:
-            raise RuntimeError("SSH falhou para %s: %s" % (self.target, p.stderr.strip()[-300:]))
+            raise RuntimeError("SSH failed for %s: %s" % (self.target, p.stderr.strip()[-300:]))
         return p
 
     def put(self, local, remote, recursive=False, timeout=1800):
@@ -54,7 +55,7 @@ class Device:
                              [local, "%s:%s" % (self.target, remote)])
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         if p.returncode:
-            raise RuntimeError("scp de %s falhou: %s" % (local, p.stderr.strip()[-300:]))
+            raise RuntimeError("scp of %s failed: %s" % (local, p.stderr.strip()[-300:]))
 
     def get(self, remote, local, timeout=300):
         if self.local:
@@ -84,9 +85,9 @@ def probe(dev):
 
 
 def deploy(dev, gen, apks, ports_dir=None, data_dir=None, force=False):
-    """Copia o port gerado e os APKs do jogador. Nas tentativas seguintes pula o APK se ja estiver la
-    com o mesmo tamanho. Nunca sobrescreve um port que o apkport nao criou (sem a marca .apkport),
-    e ao trocar de backend limpa a pasta do port no console, menos os APK/OBB."""
+    """Copy the generated port and the player's APKs. On later attempts it skips the APK if it is already
+    there with the same size. It never overwrites a port that apkport did not create (no .apkport mark),
+    and when the backend changes it cleans the port folder on the console, except the APK/OBB."""
     info = probe(dev)
     ports_dir = ports_dir or os.environ.get("APKPORT_PORTS_DIR") or info.get("ports_dir") or "/roms/ports"
     port_dir = gen["port_dir"]
@@ -94,16 +95,16 @@ def deploy(dev, gen, apks, ports_dir=None, data_dir=None, force=False):
     remote_game = "%s/%s" % (ports_dir, game)
     mark = "%s:%s" % (gen.get("backend"), gen.get("variant"))
     q = shlex.quote(remote_game)
-    p = dev.ssh("if [ -d %s ]; then cat %s/.apkport 2>/dev/null || echo SEM-MARCA; else echo NOVO; fi" % (q, q), check=False)
+    p = dev.ssh("if [ -d %s ]; then cat %s/.apkport 2>/dev/null || echo NO-MARK; else echo NEW; fi" % (q, q), check=False)
     state = p.stdout.strip()
-    if state == "SEM-MARCA" and not force:
-        raise RuntimeError("%s ja existe no console e nao foi criado pelo apkport; use outro --name ou --force" % remote_game)
-    if state not in ("NOVO", "SEM-MARCA", mark):
-        # outro backend: tira o que e do port antigo, guarda os dados do jogador
+    if state == "NO-MARK" and not force:
+        raise RuntimeError("%s already exists on the console and was not created by apkport; use another --name or --force" % remote_game)
+    if state not in ("NEW", "NO-MARK", mark):
+        # another backend: remove what belongs to the old port, keep the player's data
         dev.ssh("find %s -mindepth 1 -maxdepth 1 ! -iname '*.apk' ! -iname '*.obb' ! -name gamedata -exec rm -rf {} +" % q,
                 check=False)
-    # Como o PortMaster instala: so o launcher e a pasta do jogo vao para ports/; port.json e
-    # gameinfo.xml ficam dentro da pasta do jogo; PORT_PLAN.json e README.md ficam no PC.
+    # How PortMaster installs: only the launcher and the game folder go to ports/; port.json and
+    # gameinfo.xml stay inside the game folder; PORT_PLAN.json and README.md stay on the PC.
     for entry in sorted(os.listdir(port_dir)):
         src = os.path.join(port_dir, entry)
         if entry == game:
@@ -125,7 +126,7 @@ def deploy(dev, gen, apks, ports_dir=None, data_dir=None, force=False):
             continue
         dev.put(a, data + "/")
         copied.append(name)
-    # exFAT perde o bit de execucao
+    # exFAT loses the execute bit
     dev.ssh("chmod +x %s/*.sh 2>/dev/null; chmod +x %s/*.sh 2>/dev/null; true" % (shlex.quote(ports_dir), shlex.quote(remote_game)),
             check=False)
     return {"ports_dir": ports_dir, "game_dir": remote_game, "data_dir": data, "apks_copied": copied, "probe": info}
@@ -144,12 +145,12 @@ def _gray_stats(path):
 
 
 def run(dev, remote_game, cmd, local_dir, timeout=180, shots_at=(20, 45, 90, 150), poll=5):
-    """Abre o jogo, tira capturas nos segundos pedidos, para no tempo limite ou quando o processo
-    acaba, e devolve o nivel e as evidencias (PNG e logs copiados para local_dir)."""
+    """Open the game, take screenshots at the requested seconds, stop at the time limit or when the process
+    ends, and return the level and the evidence (PNGs and logs copied to local_dir)."""
     os.makedirs(local_dir, exist_ok=True)
     st = dev.helper("start", remote_game, "bash", "-c", cmd)
-    if st.get("erro"):
-        raise RuntimeError(st["erro"])
+    if st.get("error"):
+        raise RuntimeError(st["error"])
     t0 = time.time()
     shots, samples, pending = [], [], sorted(shots_at)
     died_at = None

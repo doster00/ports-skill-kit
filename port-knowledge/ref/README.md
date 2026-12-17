@@ -1,23 +1,23 @@
-# Guias de terceiros (referência)
+# Third-party guides (reference)
 
-Cópias locais, só leitura. São números **deles**, medidos nos aparelhos deles. Antes de aplicar, confira o escopo
-(GPU, driver, aparelho). As lições que valem para os nossos ports foram passadas para `../entries/` (lista abaixo).
-Não redistribua estes arquivos sem os créditos. O guia Xbox permite uso educativo com crédito (cap. 9.6). O guia do Mega
-não traz licença.
+Local copies, read-only. The numbers are **theirs**, measured on their devices. Check the scope (GPU, driver, device)
+before applying anything. The lessons that apply to our ports were moved to `../entries/` (list below).
+Do not redistribute these files without credit. The Xbox guide allows educational use with credit (chapter 9.6). The Mega
+guide carries no license.
 
-| arquivo | autor, data | assunto | o que já está na base |
+| file | author, date | subject | what is already in the base |
 |---|---|---|---|
-| `nextos-guia-ps2-gc-wii.html` / `.txt` | NextOS, lido em 29/11/2026 | ports de PS2, GameCube e Wii por recompilação (NSMBW sobre Aurora ES2, Metroid, Star Fox, MH Tri, RE4) em TV box Mali-450 | NSMBW: `ESTADO-VGX.md` 0.16; cópias e alvos: `entries/mali-tiler-alvos-copias.md` |
-| `nextos-guia-xbox.md` | NextOS, recebido em 30/11/2026 | Xbox original (XBE Recomp de TGP482 + GLES 2) e Xbox 360 (XenonRecomp, ReXGlue, UnleashedRecomp + Vulkan). Mali-450 e Mali-G31 (TV box Amlogic S4; teste do Fable num R36T RK3326) | `entries/achar-o-teto-e-medir.md`, `entries/mali-tiler-alvos-copias.md`, `entries/recomp-cadencia-threads.md`, `entries/vulkan-mali-g31-driver.md`, `ROUTES.md` |
-| `mega-guia-compat-pc-arm-linux.md` | Mega, revisão de 17/11/2026 | jogos de PC para ARM Linux (R36S, RG351P; ArkOS, dArkOS, AmberELEC, muOS, ROCKNIX, Knulli): viabilidade, BYO-DATA, launcher, saída, áudio, pacote | `entries/pacote-entrega-checklist.md` |
+| `nextos-guia-ps2-gc-wii.html` / `.txt` | NextOS, read 2026-11-29 | PS2, GameCube and Wii ports by recompilation (NSMBW on Aurora ES2, Metroid, Star Fox, MH Tri, RE4) on a Mali-450 TV box | NSMBW: `ESTADO-VGX.md` 0.16; copies and targets: `entries/mali-tiler-targets-copies.md` |
+| `nextos-guia-xbox.md` | NextOS, received 2026-11-30 | Original Xbox (XBE Recomp by TGP482 + GLES 2) and Xbox 360 (XenonRecomp, ReXGlue, UnleashedRecomp + Vulkan). Mali-450 and Mali-G31 (Amlogic S4 TV box; a lab test on an RK3326 R36T) | `entries/find-the-ceiling-and-measure.md`, `entries/mali-tiler-targets-copies.md`, `entries/recomp-thread-cadence.md`, `entries/vulkan-mali-g31-driver.md`, `ROUTES.md` |
+| `mega-guia-compat-pc-arm-linux.md` | Mega, revision of 2026-11-17 | PC games on ARM Linux (R36S, RG351P; ArkOS, dArkOS, AmberELEC, muOS, ROCKNIX, Knulli): feasibility, BYO-DATA, launcher, exit, audio, package | `entries/delivery-package-checklist.md` |
 
-## Onde ler cada assunto no guia Xbox (linhas aproximadas)
+## Where to read each subject in the Xbox guide (approximate lines)
 
-- 1.5 FBO e cópias numa GPU de tiles (l. 926); 1.6 resumo para GLES 3 / Mali-G31 (l. 1047)
-- 2 checklist do port, da triagem ao pacote (l. 1103); 2.7 erros de processo (l. 2011)
-- 4 áudio: DirectSound trocada por mixer de software (l. 2689)
-- 5 núcleos, frequência, temperatura, preempções (l. 3033); 5.8 recomendações para portátil (l. 3431)
-- 6 equipe de IAs em vários terminais (l. 3449)
-- 7 GLES 3 e Vulkan no Mali-G31, Xbox 360 (l. 3644); 7.3 pilha Vulkan do G31 (l. 3774); 7.6 armadilhas de recompilação (l. 4035)
-- 8 receita de FPS, com o que rendeu e o que não rendeu (l. 4130); 8.8 método de medição (l. 4392); 8.9 rejeitados (l. 4429)
-- 9 licença e BYO-DATA de recompilação (l. 4469)
+- 1.5 FBO and copies on a tiled GPU (l. 926); 1.6 summary for GLES 3 / Mali-G31 (l. 1047)
+- 2 port checklist, from triage to package (l. 1103); 2.7 process mistakes (l. 2011)
+- 4 audio: DirectSound replaced by a software mixer (l. 2689)
+- 5 cores, frequency, temperature, preemptions (l. 3033); 5.8 recommendations for handhelds (l. 3431)
+- 6 a team of AIs across several terminals (l. 3449)
+- 7 GLES 3 and Vulkan on Mali-G31, Xbox 360 (l. 3644); 7.3 the G31 Vulkan stack (l. 3774); 7.6 recompilation pitfalls (l. 4035)
+- 8 FPS recipe, with what paid off and what did not (l. 4130); 8.8 measurement method (l. 4392); 8.9 rejected ideas (l. 4429)
+- 9 recompilation license and BYO-DATA (l. 4469)

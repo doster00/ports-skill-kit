@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cria um projeto de port ligado à base compartilhada. Python 3.8+."""
+"""Create a port project linked to the shared base. Python 3.8+."""
 
 import argparse
 import os
@@ -11,11 +11,11 @@ def create(destination):
     template = Path(__file__).resolve().parent
     workspace = template.parent
     destination = destination.resolve()
-    # Caminho absoluto: agentes como o Codex não sobem pastas acima do projeto.
+    # Absolute path: agents such as Codex do not climb above the project folder.
     workspace_path = workspace.as_posix()
 
     if destination == template or template in destination.parents:
-        raise ValueError("Escolha um destino fora de port-template.")
+        raise ValueError("Choose a destination outside port-template.")
 
     source = template / "skeleton"
     rendered = {"AGENTS.md", "CLAUDE.md"}
@@ -40,15 +40,15 @@ def create(destination):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("destination", type=Path, help="caminho para uma pasta nova")
+    parser.add_argument("destination", type=Path, help="path to a new folder")
     args = parser.parse_args()
     try:
         create(args.destination)
     except FileExistsError:
-        parser.exit(1, "O destino já existe. Use uma pasta nova.\n")
+        parser.exit(1, "The destination already exists. Use a new folder.\n")
     except (OSError, ValueError) as error:
-        parser.exit(1, f"Falha ao criar projeto: {error}\n")
-    print(f"Projeto criado em {args.destination.resolve()}")
+        parser.exit(1, f"Failed to create project: {error}\n")
+    print(f"Project created at {args.destination.resolve()}")
 
 
 if __name__ == "__main__":

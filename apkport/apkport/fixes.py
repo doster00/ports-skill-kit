@@ -1,4 +1,4 @@
-"""Catalogo de correcoes (data/fixes.json): o que aplicar antes da 1a tentativa e depois de cada uma."""
+"""Fix catalog (data/fixes.json): what to apply before the 1st attempt and after each one."""
 import json
 import os
 import re
@@ -12,7 +12,7 @@ def load():
 
 
 def merge(knobs, extra):
-    """Junta ajustes: flag_files somam, ini mescla, o resto substitui."""
+    """Merge settings: flag_files are unioned, ini is merged, everything else is replaced."""
     out = dict(knobs)
     for k, v in extra.items():
         if k == "flag_files":
@@ -40,7 +40,7 @@ def _cond(name, report, probe):
 
 
 def proactive(report, backend, probe=None):
-    """Ajustes e sugestoes para a 1a tentativa, a partir do inventario e do console."""
+    """Settings and suggestions for the 1st attempt, from the inventory and the console."""
     cat, knobs, applied, suggest = load(), {}, [], []
     for r in cat["proactive"]:
         if backend in r["backends"] and _cond(r["if"], report, probe):
@@ -53,7 +53,7 @@ def proactive(report, backend, probe=None):
 
 
 def diagnose(log_text, result, backend, already=()):
-    """Depois de uma tentativa: regras automaticas ainda nao aplicadas e sugestoes."""
+    """After an attempt: automatic rules not yet applied, and suggestions."""
     cat, auto, suggest = load(), [], []
     for r in cat["rules"]:
         if backend not in r["backends"] or r["id"] in already:
@@ -67,9 +67,9 @@ def diagnose(log_text, result, backend, already=()):
         if not hit and w.get("or_min_mem_avail_mb") and result:
             mm = result.get("min_mem_avail_mb") or 0
             if 0 < mm <= w["or_min_mem_avail_mb"]:
-                hit, evidence = True, "memoria livre chegou a %s MB" % mm
+                hit, evidence = True, "free memory dropped to %s MB" % mm
         if not hit and w.get("level") and result and result.get("level") == w["level"]:
-            hit, evidence = True, "nivel %s" % w["level"]
+            hit, evidence = True, "level %s" % w["level"]
         if hit:
             item = {"id": r["id"], "why": r["why"], "source": r["source"], "evidence": evidence}
             if r.get("auto"):

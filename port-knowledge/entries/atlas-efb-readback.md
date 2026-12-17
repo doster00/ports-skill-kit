@@ -1,20 +1,36 @@
-# Atlas incorreto após cópias do EFB
+# Incorrect atlas after EFB copies
 
-Quando dois backends GX desenham o mesmo terreno com texturas diferentes, compare o endereço convidado, formato, dimensões e hash dos bytes GX do draw. Faça readback RGBA8 do recurso realmente vinculado e compare com a decodificação em CPU. No Dawn, a sonda precisa reservar `CopySrc` na criação e reter o handle do draw até a leitura. No GLES, confira o ID da textura vinculada e a orientação das linhas.
+When two GX backends draw the same terrain with different textures, compare the guest address, format, dimensions and hash
+of the draw's GX bytes. Do an RGBA8 readback of the resource actually bound and compare it with the CPU decode. In Dawn, the
+probe must reserve `CopySrc` at creation and keep the draw's handle until the readback. In GLES, check the bound texture ID
+and the row orientation.
 
-Registre endereço de destino, stride e retângulo de cada cópia EFB que cai no atlas. Compare os hashes dentro e fora dos retângulos para distinguir alterações localizadas de conteúdo divergente no restante da textura. A seleção do alvo no frontend precisa de comprovação adicional dos texels escritos no backend.
+Record the destination address, stride and rectangle of every EFB copy that lands in the atlas. Compare the hashes inside and
+outside the rectangles to tell localized changes from diverging content in the rest of the texture. Frontend target selection
+needs extra proof of the texels written in the backend.
 
-No NSMB Wii, Mundo 1-2 no RG43H, o Dawn repetiu o hash da decodificação CPU e o VGX divergiu com os mesmos bytes GX. O rastro encontrou seis retângulos internos iguais nos dois backends. Nenhuma cópia registrada começou na base do atlas. O rastro Dawn cobria somente candidatas a patch na GPU.
+On NSMB Wii, World 1-2 on the RG43H, Dawn repeated the CPU-decode hash and VGX diverged with the same GX bytes. The trace found
+six internal rectangles equal in both backends. No recorded copy started at the atlas base. The Dawn trace covered only GPU
+patch candidates.
 
-Sondas e logs no diretório local `<ports>/nsmbw-recomp/rg43h/vgx-tools/out/rg43h-tile-ab-20261211/`. Use `build-pa1-efb.sh` para reproduzir a instrumentação e `compare-pa1.py` para parear os registros do draw.
+Probes and logs in the local directory `<ports>/nsmbw-recomp/rg43h/vgx-tools/out/rg43h-tile-ab-20261211/`. Use
+`build-pa1-efb.sh` to reproduce the instrumentation and `compare-pa1.py` to pair the draw records.
 
-No teste com máscara no RG43H, o VGX conservou fora dos retângulos o hash do upload anterior (`00447c40c4932dcf`). A decodificação da RAM no primeiro draw deu `afb349c72245f6d1` com a mesma máscara. O hash integral mudou entre upload e draw. Pareie pelo endereço convidado, ID do recurso e nome GL, e compare o último upload anterior ao draw. Para reproduzir, use `build-pa1-mask.sh`, `run-pa1-mask-on-rg43h.sh` e `collect-pa1-mask.sh` no diretório acima. A coleta gera somente hashes. O teste seguinte é obrigar a revalidação do atlas na transição de área.
+In the masked test on the RG43H, VGX kept outside the rectangles the hash of the previous upload (`00447c40c4932dcf`). Decoding
+from RAM at the first draw gave `afb349c72245f6d1` with the same mask. The full hash changed between upload and draw. Pair by
+guest address, resource ID and GL name, and compare the last upload before the draw. To reproduce, use `build-pa1-mask.sh`,
+`run-pa1-mask-on-rg43h.sh` and `collect-pa1-mask.sh` in the directory above. Collection produces hashes only. The next test is
+to force atlas revalidation at the area transition.
 
-O A/B confirmou que revalidar no primeiro draw, passando direto pela resolução completa do slot e desconsiderando os atalhos de geração e época para o cálculo do hash, reenfileira os texels corretos. No RG43H, o hash externo passou a `afb349c72245f6d1` e a captura KMS confirmou o terreno correto. A sonda prova a retenção de conteúdo antigo sem isolar qual atalho a causou. Reproduza com `build-pa1-revalidate.sh`, `run-pa1-revalidate-on-rg43h.sh` e `collect-pa1-revalidate.sh` no diretório acima. A coleta KMS produz RGB24 de 1024×768, conversível com `tools/device/raw2png.py`.
+The A/B confirmed that revalidating at the first draw, going straight through the full slot resolution and ignoring the
+generation and epoch shortcuts when computing the hash, re-queues the correct texels. On the RG43H, the outer hash became
+`afb349c72245f6d1` and the KMS capture confirmed the correct terrain. The probe proves retention of old content without
+isolating which shortcut caused it. Reproduce with `build-pa1-revalidate.sh`, `run-pa1-revalidate-on-rg43h.sh` and
+`collect-pa1-revalidate.sh` in the directory above. The KMS capture produces 1024×768 RGB24, convertible with `tools/device/raw2png.py`.
 
-## A/B nulo: confira se a opção chega ao código (15/12/2026, NSMBW)
+## Null A/B: check that the option reaches the code (2026-12-15, NSMBW)
 
-`GXV_TEXTRUST=0/verify` do VGX só agem em `InvalidateAllTextures()`, que nunca era chamada porque `WriteBP` descartava o BP 0x66
-(`GXInvalidateTexAll`). Dois A/B "sem efeito" eram nulos. Antes de descartar uma hipótese por uma variável de ambiente,
-procure (grep) quem chama o código que ela controla, ou registre no log um contador de que o caminho rodou.
-Correção e candidato: `<ports>/nsmbw-recomp/rg43h/vgx-tools/out/rg43h-tile-ab-20261211/build-texinv.sh`. Resultado: com o 0x66 ligado e `GXV_TEXTRUST=verify`, o log apontou a textura alterada sem aviso (atlas 1024x1024 RGB5A3) e a reenviou; terreno ok no aparelho.
+VGX's `GXV_TEXTRUST=0/verify` only act in `InvalidateAllTextures()`, which was never called because `WriteBP` discarded BP 0x66
+(`GXInvalidateTexAll`). Two "no effect" A/Bs were null. Before discarding a hypothesis because of an environment variable,
+grep for who calls the code it controls, or log a counter showing the path ran.
+Fix and candidate: `<ports>/nsmbw-recomp/rg43h/vgx-tools/out/rg43h-tile-ab-20261211/build-texinv.sh`. Result: with 0x66 enabled and `GXV_TEXTRUST=verify`, the log flagged the changed texture without warning (1024x1024 RGB5A3 atlas) and re-uploaded it; terrain ok on the device.

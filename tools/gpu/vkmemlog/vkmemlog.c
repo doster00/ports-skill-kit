@@ -1,9 +1,9 @@
-// libvulkan.so intermediária de diagnóstico: registra imagens/buffers/alocações Vulkan e separa a memória viva por destino.
-// Origem: port Chained Echoes de doster00 (06/12/2026); v2 (15/12/2026, Minishoot NX): classificação por bind e resumo periódico.
-// Variáveis: VKML_MIN_KB (padrão 1024) = limiar das linhas por objeto; VKML_SUM_S (padrão 10, 0 desliga) = resumo periódico;
-// VKML_REAL = libvulkan real. Uso: LD_LIBRARY_PATH=<pasta> (o host faz dlopen("libvulkan.so"); LD_PRELOAD não pega).
-// Resumo "[vkml] sum": memória viva por categoria — img1 (alocação com uma imagem), imgN (várias imagens = pool),
-// buf (por bits de uso), mix (imagens e buffers), unbound (sem bind), por memoryTypeIndex, e as maiores alocações com quem chamou.
+// Diagnostic intermediate libvulkan.so: logs Vulkan images/buffers/allocations and splits live memory by destination.
+// Origin: doster00's Chained Echoes port (2026-12-06); v2 (2026-12-15, Minishoot NX): classification by bind and periodic summary.
+// Variables: VKML_MIN_KB (default 1024) = threshold for per-object lines; VKML_SUM_S (default 10, 0 disables) = periodic summary;
+// VKML_REAL = the real libvulkan. Usage: LD_LIBRARY_PATH=<folder> (the host dlopen()s "libvulkan.so"; LD_PRELOAD does not catch it).
+// Summary "[vkml] sum": live memory by category — img1 (allocation with one image), imgN (several images = pool),
+// buf (by usage bits), mix (images and buffers), unbound (not bound), by memoryTypeIndex, and the largest allocations with their caller.
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <stdio.h>
@@ -20,7 +20,7 @@ static long long live, peak; static long minb = -1; static pthread_mutex_t mu = 
 struct mem { VkDeviceMemory m; VkDeviceSize s; unsigned type, nimg, nbuf, busage; long long imgbytes; void *caller; };
 static struct mem tab[NM];
 #define NB 262144
-static struct { VkBuffer b; unsigned usage; VkDeviceSize s; } btab[NB]; // buffers vivos (hash aberto)
+static struct { VkBuffer b; unsigned usage; VkDeviceSize s; } btab[NB]; // live buffers (open hash)
 static long long nbuf_live, buf_bytes_live, nimg_created;
 static long mn(void) { if (minb < 0) { const char *e = getenv("VKML_MIN_KB"); minb = (e ? atol(e) : 1024) * 1024; } return minb; }
 static unsigned bh(VkBuffer b) { return (unsigned)(((unsigned long long)(uintptr_t)b * 0x9E3779B97F4A7C15ull) >> 46) & (NB - 1); }
@@ -40,7 +40,7 @@ static VkResult w_cb(VkDevice d, const VkBufferCreateInfo *c, const VkAllocation
   if ((long long)c->size >= mn()) fprintf(stderr, "[vkml] buffer %.1f MB usage=%#x caller=%s r=%d\n", c->size / 1048576.0, c->usage, who(__builtin_return_address(0), w, sizeof w), r); return r; }
 static void w_db(VkDevice d, VkBuffer b, const VkAllocationCallbacks *a) {
   if (b) { pthread_mutex_lock(&mu); unsigned h = bh(b); for (unsigned k = 0; k < NB; k++) { unsigned j = (h + k) & (NB - 1);
-      if (btab[j].b == b) { nbuf_live--; buf_bytes_live -= btab[j].s; btab[j].b = 0; /* deixa buraco: busca linear segue até achar */ btab[j].b = (VkBuffer)(uintptr_t)1; btab[j].s = 0; break; }
+      if (btab[j].b == b) { nbuf_live--; buf_bytes_live -= btab[j].s; btab[j].b = 0; /* leaves a tombstone: linear probing continues until found */ btab[j].b = (VkBuffer)(uintptr_t)1; btab[j].s = 0; break; }
       if (!btab[j].b) break; } pthread_mutex_unlock(&mu); }
   r_db(d, b, a); }
 static void w_di(VkDevice d, VkImage i, const VkAllocationCallbacks *a) { r_di(d, i, a); }
@@ -73,7 +73,7 @@ static void *sumthr(void *x) {
         else if (u == VK_BUFFER_USAGE_TRANSFER_SRC_BIT) bu[3] += mb; else if (u & VK_BUFFER_USAGE_TRANSFER_DST_BIT) bu[4] += mb; else bu[5] += mb; }
       else unb += mb;
       for (int q = 0; q < 6; q++) if (top[q] < 0 || tab[top[q]].s < t->s) { memmove(&top[q + 1], &top[q], (5 - q) * sizeof(int)); top[q] = k; break; } }
-    fprintf(stderr, "[vkml] sum t=%ds live=%.1fMB peak=%.1f nalloc=%ld img1=%.1f imgN=%.1f buf=%.1f[ssbo=%.1f ubo=%.1f vtx/idx=%.1f src=%.1f dst=%.1f outro=%.1f] mix=%.1f unbound=%.1f bufobj=%lld/%.1fMB images_created=%lld types:",
+    fprintf(stderr, "[vkml] sum t=%ds live=%.1fMB peak=%.1f nalloc=%ld img1=%.1f imgN=%.1f buf=%.1f[ssbo=%.1f ubo=%.1f vtx/idx=%.1f src=%.1f dst=%.1f other=%.1f] mix=%.1f unbound=%.1f bufobj=%lld/%.1fMB images_created=%lld types:",
       n * s, live / 1048576.0, peak / 1048576.0, cnt, img1, imgN, buf, bu[0], bu[1], bu[2], bu[3], bu[4], bu[5], mix, unb, nbuf_live, buf_bytes_live / 1048576.0, nimg_created);
     for (int q = 0; q < 32; q++) if (ty[q] > 0) fprintf(stderr, " %d=%.1f", q, ty[q]);
     fprintf(stderr, "\n");
@@ -93,10 +93,10 @@ static PFN_vkVoidFunction wrap(const char *n, PFN_vkVoidFunction f) {
   return f; }
 static void *real;
 static void init(void) { if (!r_gdpa) { const char *e = getenv("VKML_REAL"); real = dlopen(e ? e : "/usr/lib/aarch64-linux-gnu/libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
-  if (!real) { fprintf(stderr, "[vkml] sem libvulkan real: %s\n", dlerror()); abort(); }
+  if (!real) { fprintf(stderr, "[vkml] no real libvulkan: %s\n", dlerror()); abort(); }
   r_gdpa = (PFN_vkGetDeviceProcAddr)dlsym(real, "vkGetDeviceProcAddr"); r_gipa = (PFN_vkGetInstanceProcAddr)dlsym(real, "vkGetInstanceProcAddr");
   const char *ss = getenv("VKML_SUM_S"); long s = ss ? atol(ss) : 10; if (s > 0) { pthread_t th; pthread_create(&th, 0, sumthr, (void *)s); pthread_detach(th); }
-  fprintf(stderr, "[vkml] ativo v2 sum=%lds\n", s); } }
+  fprintf(stderr, "[vkml] active v2 sum=%lds\n", s); } }
 PFN_vkVoidFunction vkGetDeviceProcAddr(VkDevice d, const char *n) { init(); PFN_vkVoidFunction f = r_gdpa(d, n); if (!strcmp(n, "vkGetDeviceProcAddr")) return (PFN_vkVoidFunction)vkGetDeviceProcAddr; return wrap(n, f); }
 PFN_vkVoidFunction vkGetInstanceProcAddr(VkInstance i, const char *n) { init(); PFN_vkVoidFunction f = r_gipa(i, n);
   if (!strcmp(n, "vkGetDeviceProcAddr")) return (PFN_vkVoidFunction)vkGetDeviceProcAddr; if (!strcmp(n, "vkGetInstanceProcAddr")) return (PFN_vkVoidFunction)vkGetInstanceProcAddr; return wrap(n, f); }

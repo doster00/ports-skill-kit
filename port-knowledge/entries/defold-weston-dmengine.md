@@ -1,11 +1,11 @@
-# Jogo Defold de Android rodando no dmengine Linux
+# Defold game from Android running on the Linux dmengine
 
-- Escopo: Level Devil 1.5.0, Defold 1.13.1 Linux ARM64 (build debug não stripado), RG52, dArkOS 1.8, nov/2026.
-- Rota: dados `game.arcd/.arci/.dmanifest/.projectc` do APK + `dmengine` oficial da mesma versão; código Java/pairip do APK não é usado.
-- Vídeo: `wp_weston` da runtime `weston_pkg_0.2` com `-B drm --renderer=gl`; motor como cliente Wayland. **Não use westonwrap/crusty
-  no RG52: `libcrusty` dá segfault.** Use `lib_aarch64/extra_wayland` da runtime (a `libwayland-egl` do sistema não exporta `wl_egl_window_*`).
-  Painel em pé: `transform=rotate-270`. O Weston zera o brilho: guarde e reponha.
-- Extensões nativas ausentes: `ldext.so` (LD_PRELOAD) acha `dm_luaL_openlibs` na .symtab e roda um `prelude.lua` com stubs.
-- Controle: o dmengine lê `/dev/input` direto; negar `/dev/input/*` (`LDEXT_NOJOY=1`) e usar só gptokeyb.
-- `harbourmaster runtime_check` falhou (KeyError 'runtime'): runtime copiada à mão para `PortMaster/libs`.
-- Fonte: `<ports>/level devil/` (`release/`, `src/ldext.c`, `src/arc.py` lê o formato arci v6).
+- Scope: Level Devil 1.5.0, Defold 1.13.1 Linux ARM64 (unstripped debug build), RG52, dArkOS 1.8, Nov 2026.
+- Route: `game.arcd/.arci/.dmanifest/.projectc` data from the APK + the official `dmengine` of the same version; the APK's Java/pairip code is not used.
+- Video: `wp_weston` from the `weston_pkg_0.2` runtime with `-B drm --renderer=gl`; the engine runs as a Wayland client. **Do not use westonwrap/crusty
+  on the RG52: `libcrusty` segfaults.** Use the runtime's `lib_aarch64/extra_wayland` (the system `libwayland-egl` does not export `wl_egl_window_*`).
+  Portrait panel: `transform=rotate-270`. Weston zeroes the brightness: save and restore it.
+- Missing native extensions: `ldext.so` (LD_PRELOAD) finds `dm_luaL_openlibs` in the .symtab and runs a `prelude.lua` with stubs.
+- Input: dmengine reads `/dev/input` directly; deny `/dev/input/*` (`LDEXT_NOJOY=1`) and use only gptokeyb.
+- `harbourmaster runtime_check` failed (KeyError 'runtime'): runtime copied by hand into `PortMaster/libs`.
+- Source: `<ports>/level devil/` (`release/`, `src/ldext.c`, `src/arc.py` reads the arci v6 format).

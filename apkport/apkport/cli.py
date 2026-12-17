@@ -1,4 +1,4 @@
-"""CLI. Todo comando aceita --json: stdout vira um unico objeto JSON; erros saem como {"error": ...} e codigo != 0."""
+"""CLI. Every command accepts --json: stdout becomes a single JSON object; errors come out as {"error": ...} with exit code != 0."""
 import argparse
 import json
 import sys
@@ -21,8 +21,8 @@ def _t_analyze(r):
     m = r["manifest"]
     L = ["%s  (%s)  v%s" % (m.get("label") or "?", m.get("package") or "?", m.get("version_name")),
          "engine: %s  [%s]" % (r["engine"]["id"], "; ".join(r["engine"]["evidence"])),
-         "ABIs: %s  -> %s" % (", ".join(r["abis"]) or "nenhuma", r["abi_selected"]),
-         "assets: %s arquivos, %s MB | orientacao: %s | GLES: %s | SDK %s-%s" % (
+         "ABIs: %s  -> %s" % (", ".join(r["abis"]) or "none", r["abi_selected"]),
+         "assets: %s files, %s MB | orientation: %s | GLES: %s | SDK %s-%s" % (
              r["assets"]["files"], r["assets"]["size_mb"], m.get("orientation"), m.get("gles_version"),
              m.get("min_sdk"), m.get("target_sdk"))]
     for k in ("unity", "gamemaker", "godot"):
@@ -39,19 +39,19 @@ def _t_analyze(r):
 
 
 def _t_plan(p):
-    L = ["%s -> rota %s (%s) | status: %s | esforco: %s | console: %s" % (
+    L = ["%s -> route %s (%s) | status: %s | effort: %s | console: %s" % (
         p["game"], p["route"], p["backend"], p["status"], p["effort"], p["device"])]
-    L += ["  BLOQUEIO %s: %s" % (b["code"], b["message"]) for b in p["blockers"]]
-    L += ["  aviso %s: %s" % (b["code"], b["message"]) for b in p["warnings"]]
-    L += ["  nota: " + n for n in p["notes"]]
+    L += ["  BLOCKER %s: %s" % (b["code"], b["message"]) for b in p["blockers"]]
+    L += ["  warning %s: %s" % (b["code"], b["message"]) for b in p["warnings"]]
+    L += ["  note: " + n for n in p["notes"]]
     for i, s in enumerate(p["steps"], 1):
         L.append("  %d. [%s] %s" % (i, s["where"], s["desc"]))
         L += ["       $ " + c for c in s["cmd"]]
     if p["knobs"]:
-        L.append("  ajustes:")
+        L.append("  settings:")
         L += ["    %-24s %s" % kv for kv in p["knobs"].items()]
-    L += ["  alternativa: " + a for a in p["alternatives"]]
-    L.append("  padroes sugeridos: " + ", ".join("%s=%s" % kv for kv in p["defaults"].items()))
+    L += ["  alternative: " + a for a in p["alternatives"]]
+    L.append("  suggested defaults: " + ", ".join("%s=%s" % kv for kv in p["defaults"].items()))
     return "\n".join(L)
 
 
@@ -68,7 +68,7 @@ def _knob_value(k, v):
 
 
 def _titles(a, r):
-    title = a.title or r["manifest"].get("label") or a.name or r["manifest"].get("package") or "Jogo"
+    title = a.title or r["manifest"].get("label") or a.name or r["manifest"].get("package") or "Game"
     return title, a.name or pt.slugify(title)
 
 
@@ -85,7 +85,7 @@ def _gen_one(r, cand, apk, out, title, slug, knobs, tools, targets="rg52", dev=N
                 "todo": s["todo"], "runtime_missing": s["runtime_missing"], "knobs": knobs,
                 "game_dir": os.path.join(s["port_dir"], slug), "run_cmd": "bash ../%s" % _q(title + ".sh"),
                 "data_dir": "gamedata", "log_file": "log.txt"}
-    raise NotImplementedError("backend %s ainda nao implementado no generate (fase 4 do PLANO-V2)" % cand["backend"])
+    raise NotImplementedError("backend %s is not implemented in generate yet (phase 4 of PLANO-V2)" % cand["backend"])
 
 
 def _apk_files(apk, r):
@@ -133,7 +133,7 @@ def _device(a):
 
 
 def _try(a):
-    """Instala a ultima tentativa no console, abre, colhe evidencias e registra o nivel."""
+    """Install the last attempt on the console, open it, collect evidence and record the level."""
     from . import remote
     path, run = _load_run(a.run)
     att = run["attempts"][-1]
@@ -149,14 +149,14 @@ def _try(a):
 
 
 def _auto(a):
-    """Gera -> instala -> abre -> le -> corrige, ate ter imagem, esgotar as correcoes automaticas de
-    cada backend ou bater o limite de tentativas. Imagem nao e "jogavel": quem confirma e uma pessoa."""
+    """Generate -> install -> open -> read -> fix, until there is an image, the automatic fixes of
+    every backend are exhausted, or the attempt limit is hit. An image is not "playable": a person confirms that."""
     from . import fixes, remote
     r = an.analyze(a.apk)
     tools = bk.load_tools(dict(x.split("=", 1) for x in a.tool))
     cands = bk.candidates(r, tools)
     if not cands:
-        raise ValueError("sem rota para este APK: %s" % "; ".join(f["message"] for f in r["flags"] if f["level"] == "blocker")
+        raise ValueError("no route for this APK: %s" % "; ".join(f["message"] for f in r["flags"] if f["level"] == "blocker")
                          or r["engine"]["id"])
     dev = _device(a)
     probe = remote.probe(dev)
@@ -170,7 +170,7 @@ def _auto(a):
     apks = _apk_files(a.apk, r)
     for cand in cands:
         if not cand["available"]:
-            run["attempts"].append({"backend": cand["backend"], "variant": cand["variant"], "skipped": "ferramenta %s ausente" % cand["tool"]})
+            run["attempts"].append({"backend": cand["backend"], "variant": cand["variant"], "skipped": "tool %s missing" % cand["tool"]})
             continue
         knobs, applied, sug = fixes.proactive(r, cand["backend"], probe)
         knobs = fixes.merge(knobs, user)
@@ -197,7 +197,7 @@ def _auto(a):
             if res["level"] == "imagem":
                 run["outcome"] = {"level": "imagem", "attempt": n, "backend": cand["backend"], "variant": cand["variant"],
                                   "knobs": knobs, "port_dir": gen["port_dir"],
-                                  "next": "confira as capturas; se for o jogo (e nao a tela de preparo), teste menu e gameplay"}
+                                  "next": "check the screenshots; if it is the game (and not the setup screen), test menu and gameplay"}
                 _save_run(run_file, run)
                 return dict(run, run_file=run_file)
             if not auto_fix:
@@ -206,32 +206,32 @@ def _auto(a):
                 knobs = fixes.merge(knobs, fx["set"])
                 applied.append(fx["id"])
     run["outcome"] = {"level": max((x.get("level") for x in run["attempts"] if x.get("level")),
-                                   key=["nao-abriu", "sem-imagem", "caiu", "imagem"].index, default="nenhum"),
-                      "next": "nenhuma correcao automatica resolveu: veja as sugestoes e o log da ultima tentativa"}
+                                   key=["nao-abriu", "sem-imagem", "caiu", "imagem"].index, default="none"),
+                      "next": "no automatic fix worked: see the suggestions and the log of the last attempt"}
     _save_run(run_file, run)
     return dict(run, run_file=run_file)
 
 
 def _t_auto(o):
-    L = ["%s (%s) -> resultado: %s" % (o["identity"] and o["identity"].get("package"), o["engine"], o["outcome"]["level"])]
+    L = ["%s (%s) -> result: %s" % (o["identity"] and o["identity"].get("package"), o["engine"], o["outcome"]["level"])]
     for x in o["attempts"]:
         if "n" not in x:
-            L.append("  - %s:%s pulado (%s)" % (x["backend"], x["variant"], x["skipped"]))
+            L.append("  - %s:%s skipped (%s)" % (x["backend"], x["variant"], x["skipped"]))
             continue
         res = x["result"]
-        L.append("  %d. %s:%s ajustes=%s -> %s%s, pico %s MB" % (
+        L.append("  %d. %s:%s settings=%s -> %s%s, peak %s MB" % (
             x["n"], x["backend"], x["variant"], json.dumps(x["knobs"], ensure_ascii=False), x["level"],
-            (" (acabou em %ss)" % res["died_at"]) if res.get("died_at") is not None else "", res.get("peak_rss_mb")))
-        L += ["       captura %ss: %s" % (s["t"], s.get("png") or s.get("result")) for s in res["shots"]]
+            (" (ended at %ss)" % res["died_at"]) if res.get("died_at") is not None else "", res.get("peak_rss_mb")))
+        L += ["       capture %ss: %s" % (s["t"], s.get("png") or s.get("result")) for s in res["shots"]]
         if x["next_fixes"]:
-            L.append("       proxima: " + ", ".join(x["next_fixes"]))
+            L.append("       next: " + ", ".join(x["next_fixes"]))
     seen = set()
     for s in o["suggestions"]:
         if s["id"] not in seen:
             seen.add(s["id"])
-            L.append("  sugestao [%s]: %s" % (s["id"], s["suggest"]))
+            L.append("  suggestion [%s]: %s" % (s["id"], s["suggest"]))
     L.append("  " + o["outcome"]["next"])
-    L.append("  registro: " + o["run_file"])
+    L.append("  record: " + o["run_file"])
     return "\n".join(L)
 
 
@@ -242,60 +242,60 @@ def main(argv=None):
 
     def cmd(name, help_):
         p = sub.add_parser(name, help=help_)
-        p.add_argument("--json", action="store_true", help="saida JSON (para agentes)")
+        p.add_argument("--json", action="store_true", help="JSON output (for agents)")
         return p
 
-    p = cmd("analyze", "inventario somente-leitura do APK/XAPK")
-    p.add_argument("apk"); p.add_argument("--fast", action="store_true", help="nao ler ELF/dex")
-    p = cmd("plan", "rota, passos, bloqueios e ajustes para um console")
+    p = cmd("analyze", "read-only inventory of the APK/XAPK")
+    p.add_argument("apk"); p.add_argument("--fast", action="store_true", help="do not read ELF/dex")
+    p = cmd("plan", "route, steps, blockers and settings for a console")
     p.add_argument("apk"); p.add_argument("--device", default="generic")
-    p.add_argument("--backend-dir", action="append", default=[], metavar="NOME=PASTA",
-                   help="ex.: portmaster-unity=~/src/portmaster-unity")
-    p = cmd("scaffold", "gera o port no layout PortMaster")
+    p.add_argument("--backend-dir", action="append", default=[], metavar="NAME=DIR",
+                   help="e.g.: portmaster-unity=~/src/portmaster-unity")
+    p = cmd("scaffold", "generate the port in the PortMaster layout")
     p.add_argument("apk"); p.add_argument("--out", required=True); p.add_argument("--name"); p.add_argument("--title")
     p.add_argument("--device", default="generic"); p.add_argument("--porter", default="apkport")
-    p.add_argument("--runtime-dir", help="pasta com os binarios do runtime a copiar para <port>/runtime/")
-    p.add_argument("--force", action="store_true")
-    p = cmd("backends", "backends que se aplicam a um APK, em ordem de tentativa, e se as ferramentas estao instaladas")
-    p.add_argument("apk", nargs="?"); p.add_argument("--tool", action="append", default=[], metavar="NOME=PASTA")
-    p = cmd("generate", "gera o port com o melhor backend disponivel (portgen, pmunity ou o scaffold do apkport)")
-    p.add_argument("apk"); p.add_argument("--out", required=True); p.add_argument("--name", help="pasta do port (slug)")
-    p.add_argument("--title", help="nome no menu"); p.add_argument("--backend", default="auto", help="auto ou backend[:variante]")
-    p.add_argument("--tool", action="append", default=[], metavar="NOME=PASTA", help="ex.: portgen=ferramentas/portgen")
-    p.add_argument("--set", action="append", default=[], metavar="AJUSTE=VALOR",
-                   help="ajuste do backend (veja `apkport backends`): fps=60, zram=900, swap_ab=1, flag_files=lowmem+cursor")
+    p.add_argument("--runtime-dir", help="folder with the runtime binaries to copy into <port>/runtime/")
+    p.add_argument("--force", action="store_true", help="overwrite an existing port folder (never bypasses blockers)")
+    p = cmd("backends", "backends that apply to an APK, in order of attempt, and whether the tools are installed")
+    p.add_argument("apk", nargs="?"); p.add_argument("--tool", action="append", default=[], metavar="NAME=DIR")
+    p = cmd("generate", "generate the port with the best available backend (portgen, pmunity or the apkport scaffold)")
+    p.add_argument("apk"); p.add_argument("--out", required=True); p.add_argument("--name", help="port folder (slug)")
+    p.add_argument("--title", help="name in the menu"); p.add_argument("--backend", default="auto", help="auto or backend[:variant]")
+    p.add_argument("--tool", action="append", default=[], metavar="NAME=DIR", help="e.g.: portgen=/path/to/portgen")
+    p.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE",
+                   help="backend setting (see `apkport backends`): fps=60, zram=900, swap_ab=1, flag_files=lowmem+cursor")
     p.add_argument("--targets", default="rg52", help="portgen: rg52, rg43, r36s"); p.add_argument("--device", default="generic")
-    p.add_argument("--runtime-dir"); p.add_argument("--dev", help="estudio (vai para o README/NOTICE)")
+    p.add_argument("--runtime-dir"); p.add_argument("--dev", help="studio (goes into the README/NOTICE)")
     def ssh_args(p):
-        p.add_argument("--device-ssh", required=True, metavar="[USUARIO@]IP", help="console por SSH (usuario padrao: ark)")
-        p.add_argument("--password", help="senha SSH (ou APKPORT_SSH_PASS; precisa de sshpass)")
+        p.add_argument("--device-ssh", required=True, metavar="[USER@]IP", help="console over SSH (default user: ark)")
+        p.add_argument("--password", help="SSH password (or APKPORT_SSH_PASS; needs sshpass)")
 
-    p = cmd("probe", "le o console por SSH: modelo, sistema, RAM, armhf, glibc, ffmpeg, pasta de ports")
+    p = cmd("probe", "read the console over SSH: model, system, RAM, armhf, glibc, ffmpeg, ports folder")
     ssh_args(p)
-    p = cmd("try", "instala a ultima tentativa no console, abre, captura a tela e registra o nivel")
-    p.add_argument("run", help="apkport-run.json ou a pasta gerada"); ssh_args(p)
-    p.add_argument("--timeout", type=int, default=180, help="segundos de execucao (o 1o preparo do APK pode demorar)")
-    p.add_argument("--force", action="store_true", help="aceita sobrescrever uma pasta do console que o apkport nao criou")
-    p = cmd("auto", "gera, instala, abre e corrige sozinho, backend por backend, ate ter imagem ou acabar o que sabe fazer")
+    p = cmd("try", "install the last attempt on the console, open it, capture the screen and record the level")
+    p.add_argument("run", help="apkport-run.json or the generated folder"); ssh_args(p)
+    p.add_argument("--timeout", type=int, default=180, help="seconds to run (the first APK setup can take a while)")
+    p.add_argument("--force", action="store_true", help="accept overwriting a console folder that apkport did not create")
+    p = cmd("auto", "generate, install, open and fix on its own, backend by backend, until there is an image or it runs out of known fixes")
     p.add_argument("apk"); p.add_argument("--out", required=True); ssh_args(p)
     p.add_argument("--name"); p.add_argument("--title"); p.add_argument("--dev")
-    p.add_argument("--tool", action="append", default=[], metavar="NOME=PASTA")
-    p.add_argument("--set", action="append", default=[], metavar="AJUSTE=VALOR", help="ajustes iniciais (somam com os do catalogo)")
+    p.add_argument("--tool", action="append", default=[], metavar="NAME=DIR")
+    p.add_argument("--set", action="append", default=[], metavar="SETTING=VALUE", help="initial settings (added to those from the catalog)")
     p.add_argument("--targets", default="rg52"); p.add_argument("--device", default="generic")
-    p.add_argument("--timeout", type=int, default=240, help="segundos por tentativa")
+    p.add_argument("--timeout", type=int, default=240, help="seconds per attempt")
     p.add_argument("--max-attempts", type=int, default=6)
     p.add_argument("--force", action="store_true")
-    p = cmd("config", "le/altera conf/apkport.ini de um port")
-    p.add_argument("port_dir"); p.add_argument("set", nargs="*", metavar="secao.chave=valor")
-    p = cmd("validate", "confere o port contra as regras do PortMaster e audita ELF/scripts")
+    p = cmd("config", "read/change a port's conf/apkport.ini")
+    p.add_argument("port_dir"); p.add_argument("set", nargs="*", metavar="section.key=value")
+    p = cmd("validate", "check the port against the PortMaster rules and audit ELF/scripts")
     p.add_argument("port_dir")
-    p = cmd("pack", "gera <portname>.zip (sem arquivos do jogo)")
-    p.add_argument("port_dir"); p.add_argument("--out"); p.add_argument("--force", action="store_true")
-    p = cmd("doctor", "diagnostica um log.txt / patchlog.txt")
+    p = cmd("pack", "generate <portname>.zip (without game files)")
+    p.add_argument("port_dir"); p.add_argument("--out"); p.add_argument("--force", action="store_true", help="pack despite validation errors (never with game files inside)")
+    p = cmd("doctor", "diagnose a log.txt / patchlog.txt")
     p.add_argument("log"); p.add_argument("--symptom", action="append", default=[],
-                                          help="sintoma visto no aparelho: " + ", ".join(sorted(doc.SYMPTOMS)))
-    cmd("devices", "perfis de console")
-    cmd("routes", "rotas/backends e o que cada ajuste faz em cada uma")
+                                          help="symptom seen on the device: " + ", ".join(sorted(doc.SYMPTOMS)))
+    cmd("devices", "console profiles")
+    cmd("routes", "routes/backends and what each setting does on each")
     a = ap.parse_args(argv)
 
     try:
@@ -308,8 +308,8 @@ def main(argv=None):
             r = an.analyze(a.apk)
             p_ = pl.make_plan(r, a.device)
             res = pt.scaffold(r, p_, a.out, a.name, a.title, a.porter, a.runtime_dir, a.force)
-            _out(a, res, lambda o: "port criado em %s (rota %s)\nfalta no runtime: %s\nA fazer:\n%s" % (
-                o["port_dir"], o["route"], ", ".join(o["runtime_missing"]) or "nada",
+            _out(a, res, lambda o: "port created in %s (route %s)\nmissing from runtime: %s\nTo do:\n%s" % (
+                o["port_dir"], o["route"], ", ".join(o["runtime_missing"]) or "nothing",
                 "\n".join("  - [%s] %s" % (t["id"], t["do"]) for t in o["todo"])))
         elif a.cmd == "backends":
             tools = bk.load_tools(dict(x.split("=", 1) for x in a.tool))
@@ -317,25 +317,25 @@ def main(argv=None):
             if a.apk:
                 obj["candidates"] = bk.candidates(an.analyze(a.apk), tools)
             _out(a, obj, lambda o: "\n".join(
-                ["ferramentas: " + (", ".join("%s=%s%s" % (k, v["path"], "" if v["ok"] else " (NAO ENCONTRADO)")
-                                              for k, v in o["tools"].items()) or "nenhuma configurada")] +
+                ["tools: " + (", ".join("%s=%s%s" % (k, v["path"], "" if v["ok"] else " (NOT FOUND)")
+                                              for k, v in o["tools"].items()) or "none configured")] +
                 ["%d. %s:%s  %s%s" % (i, c["backend"], c["variant"], c["why"],
-                                      "" if c["available"] else "  [falta a ferramenta %s]" % c["tool"])
+                                      "" if c["available"] else "  [tool %s missing]" % c["tool"])
                  for i, c in enumerate(o.get("candidates", []), 1)]))
         elif a.cmd == "generate":
-            _out(a, _generate(a), lambda o: "port gerado por %s:%s em %s\n%s" % (
+            _out(a, _generate(a), lambda o: "port generated by %s:%s in %s\n%s" % (
                 o["backend"], o["variant"], o["port_dir"],
-                "\n".join("  PROBLEMA: " + x for x in o.get("problems", [])) or "  sem problemas no check"))
+                "\n".join("  PROBLEM: " + x for x in o.get("problems", [])) or "  no problems in the check"))
         elif a.cmd == "probe":
             from . import remote
             _out(a, remote.probe(_device(a)), lambda o: "\n".join("%s=%s" % kv for kv in o.items() if not kv[0].startswith("_")))
         elif a.cmd == "try":
-            _out(a, _try(a), lambda o: "tentativa %d (%s:%s): nivel %s em %ss%s\n  pico RSS %s MB, memoria livre minima %s MB\n%s\n  log: %s" % (
+            _out(a, _try(a), lambda o: "attempt %d (%s:%s): level %s in %ss%s\n  peak RSS %s MB, minimum free memory %s MB\n%s\n  log: %s" % (
                 o["attempt"], o["backend"], o["variant"], o["level"], o["elapsed"],
-                (", processo acabou em %ss (codigo %s)" % (o["died_at"], o["exit"])) if o["died_at"] is not None else "",
+                (", process ended at %ss (code %s)" % (o["died_at"], o["exit"])) if o["died_at"] is not None else "",
                 o["peak_rss_mb"], o["min_mem_avail_mb"],
-                "\n".join("  captura %ss: %s %s" % (s["t"], s.get("png") or s.get("result"), s.get("stats") or "")
-                          for s in o["shots"]) or "  sem capturas", o["log"]))
+                "\n".join("  capture %ss: %s %s" % (s["t"], s.get("png") or s.get("result"), s.get("stats") or "")
+                          for s in o["shots"]) or "  no captures", o["log"]))
         elif a.cmd == "auto":
             _out(a, _auto(a), _t_auto)
         elif a.cmd == "config":
@@ -344,36 +344,36 @@ def main(argv=None):
             _out(a, c, lambda o: "\n".join("%s = %s" % kv for kv in o.items()))
         elif a.cmd == "validate":
             v = pt.validate(a.port_dir)
-            _out(a, v, lambda o: "%s: %d erros, %d avisos\n%s" % (
-                "OK" if o["ok"] else "FALHOU", o["errors"], o["warnings"],
+            _out(a, v, lambda o: "%s: %d errors, %d warnings\n%s" % (
+                "OK" if o["ok"] else "FAILED", o["errors"], o["warnings"],
                 "\n".join("  [%s] %s: %s" % (i["level"], i["code"], i["message"]) for i in o["issues"])))
             return 0 if v["ok"] else 2
         elif a.cmd == "pack":
-            _out(a, pt.pack(a.port_dir, a.out, a.force), lambda o: "%s (%d arquivos, %d KB)" % (o["zip"], o["files"], o["size_kb"]))
+            _out(a, pt.pack(a.port_dir, a.out, a.force), lambda o: "%s (%d files, %d KB)" % (o["zip"], o["files"], o["size_kb"]))
         elif a.cmd == "doctor":
             with open(a.log, encoding="utf-8", errors="replace") as f:
                 d = doc.diagnose(f.read(), a.symptom)
             _out(a, d, lambda o: "\n".join(
-                ["ambiente: %s" % o["environment"]] +
+                ["environment: %s" % o["environment"]] +
                 ["\n[%s] x%s (linha %s) %s\n   ex.: %s%s\n%s" % (
                     f["code"], f.get("count", "-"), f.get("first_line", "-"), f["cause"],
-                    (f.get("evidence") or ["(sintoma informado)"])[0],
-                    ("\n   itens: " + ", ".join(f["details"])) if f.get("details") else "",
+                    (f.get("evidence") or ["(reported symptom)"])[0],
+                    ("\n   items: " + ", ".join(f["details"])) if f.get("details") else "",
                     "\n".join("   -> " + x for x in f["fixes"])) for f in o["findings"] + o["symptoms"]] +
-                ["\nresumo: " + o["summary"]]))
+                ["\nsummary: " + o["summary"]]))
         elif a.cmd == "devices":
             _out(a, pl.devices(), lambda o: "\n".join(
                 "%-8s %s | %s | %s" % (k, v.get("cpu", ""), v.get("gpu", ""), ", ".join(v.get("panels", []))) for k, v in o["profiles"].items()))
         elif a.cmd == "routes":
             _out(a, pl.routes(), lambda o: "\n".join(
-                ["%-12s %-26s esforco=%s\n    %s" % (k, v.get("backend"), v.get("effort"), v.get("summary")) for k, v in o["routes"].items()] +
-                ["", "engine -> rota: " + ", ".join("%s=%s" % kv for kv in o["engine_to_route"].items())]))
+                ["%-12s %-26s effort=%s\n    %s" % (k, v.get("backend"), v.get("effort"), v.get("summary")) for k, v in o["routes"].items()] +
+                ["", "engine -> route: " + ", ".join("%s=%s" % kv for kv in o["engine_to_route"].items())]))
     except (ValueError, KeyError, RuntimeError, OSError, NotImplementedError) as e:
         msg = e.args[0] if isinstance(e, KeyError) and e.args else str(e)
         if a.json:
             json.dump({"error": str(msg), "type": type(e).__name__}, sys.stdout, ensure_ascii=False)
             sys.stdout.write("\n")
         else:
-            sys.stderr.write("erro: %s\n" % msg)
+            sys.stderr.write("error: %s\n" % msg)
         return 1
     return 0

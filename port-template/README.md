@@ -1,27 +1,27 @@
-# Template de investigação e desenvolvimento de ports
+# Port investigation and development template
 
-Use esta pasta para iniciar um projeto Android, PC, emulação ou outro backend. O template prepara a área de trabalho. O layout que vai para o PortMaster depende da rota e será gerado ou validado separadamente.
+Use this folder to start an Android, PC, emulation or other-backend project. The template prepares the workspace. The layout that goes to PortMaster depends on the route and will be generated or validated separately.
 
-No PowerShell, a partir de `<kit>`:
+In PowerShell, from `<kit>`:
 
 ```powershell
-python port-template/new-port.py '<ports>/meu-port'
+python port-template/new-port.py '<ports>/my-port'
 ```
 
-O comando cria um diretório novo e grava no `CLAUDE.md` dele a referência à base compartilhada, às ferramentas de telemetria e à skill `/ports`. Se o destino já existir, escolha outro. Para adotar o fluxo num port existente, aproveite o `STATUS.md` e o modelo de experimento abaixo conforme necessário, preservando os arquivos atuais do projeto.
+The command creates a new directory and writes into its `CLAUDE.md` the reference to the shared base, the telemetry tools and the `/ports` skill. If the destination already exists, choose another. To adopt the workflow in an existing port, reuse the `STATUS.md` and the experiment template below as needed, preserving the project's current files.
 
-| Caminho do projeto criado | Para que serve |
+| Path in the created project | Purpose |
 |---|---|
-| `AGENTS.md` | Instruções para qualquer agente (Codex, Claude…) e caminho absoluto do hub |
-| `CLAUDE.md` | Só `@AGENTS.md`, para o Claude Code carregar o mesmo texto |
-| `STATUS.md` | Estado atual, evidência mais recente e próximo teste |
-| `experiments/` | Um registro por experimento que vale preservar |
-| `src/` e `scripts/` | Código do port, build, launcher e diagnóstico próprios |
-| `captures/` | Logs e telemetria bruta local, ignorados pelo Git |
-| `gamedata/`, `build/`, `dist/` | Entradas privadas e saídas locais, ignoradas pelo Git |
+| `AGENTS.md` | Instructions for any agent (Codex, Claude…) and the absolute path of the hub |
+| `CLAUDE.md` | Only `@AGENTS.md`, so Claude Code loads the same text |
+| `STATUS.md` | Current state, latest evidence and next test |
+| `experiments/` | One record per experiment worth keeping |
+| `src/` and `scripts/` | The port's own code, build, launcher and diagnostics |
+| `captures/` | Local raw logs and telemetry, ignored by Git |
+| `gamedata/`, `build/`, `dist/` | Private inputs and local outputs, ignored by Git |
 
-Abra o Claude Code na pasta gerada e descreva o sintoma e como reproduzi-lo. O `CLAUDE.md` aponta para a skill central para leitura mesmo quando `/ports` não aparece no menu da sessão. Em `<kit>`, você também pode usar `/ports` e indicar o caminho do projeto.
+Open Claude Code in the generated folder and describe the symptom and how to reproduce it. `CLAUDE.md` points to the central skill so it can be read even when `/ports` does not show up in the session menu. In `<kit>` you can also use `/ports` and give the project path.
 
-**Como o conhecimento passa de um jogo para outro.** Atualize `STATUS.md` com o resultado específico do jogo. Se o experimento revelar uma assinatura que vale reconhecer ou um teste que serve a outros ports, registre a lição na [base central](../port-knowledge/README.md). Na próxima investigação, consulte o índice por sintoma, backend ou dispositivo. A base guarda a lição, as condições e a referência ao experimento. Logs grandes ficam na origem.
+**How knowledge moves from one game to another.** Update `STATUS.md` with the game-specific result. If the experiment reveals a signature worth recognizing or a test that serves other ports, record the lesson in the [central base](../port-knowledge/README.md). In the next investigation, search the index by symptom, backend or device. The base keeps the lesson, the conditions and the reference to the experiment. Large logs stay at the source.
 
-O primeiro teste de desempenho pode começar com `tools/handheld/README.md`. Use os diretórios e hashes registrados no experimento para comparar a mesma cena antes e depois. Se mover a base ou copiar um projeto para outro computador, ajuste `Base compartilhada` no `CLAUDE.md` gerado.
+The first performance test can start from `tools/handheld/README.md`. Use the directories and hashes recorded in the experiment to compare the same scene before and after. If you move the base or copy a project to another computer, adjust `Shared base` in the generated `CLAUDE.md`.

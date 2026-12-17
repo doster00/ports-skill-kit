@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-# poolmem.py <pid> <log>: páginas residentes (RAM) e em swap/zram de cada pool NVN (NVN_MEMORY_POOL_BOUND do log)
-# e das maiores regiões anônimas do processo. Lê /proc/<pid>/pagemap (rodar com sudo). Endereço guest = host.
+# poolmem.py <pid> <log>: resident (RAM) and swap/zram pages of each NVN pool (NVN_MEMORY_POOL_BOUND from the log)
+# and of the largest anonymous regions of the process. Reads /proc/<pid>/pagemap (run with sudo). Guest address = host.
 import re, struct, sys, collections
 pid, log = sys.argv[1], sys.argv[2]
 PG = 4096
@@ -20,12 +20,12 @@ pool_pages = []
 for a, (sz, fl) in sorted(pools.items()):
     r, s = count(a, a + sz); b = byflag[fl]; b[0] += 1; b[1] += sz // 1024; b[2] += r; b[3] += s
     pool_pages.append((a, a + sz))
-print("== pools por flags: n virt_MiB ram_MiB swap_MiB")
+print("== pools by flags: n virt_MiB ram_MiB swap_MiB")
 tr = ts = 0
 for fl, (n, v, r, s) in sorted(byflag.items()):
     print(f"0x{fl:02x} n={n:3d} virt={v/1024:7.1f} ram={r/1024:7.1f} swap={s/1024:7.1f}"); tr += r; ts += s
 print(f"TOTAL pools ram={tr/1024:.1f} swap={ts/1024:.1f} MiB")
-print("== regiões anônimas >16 MiB: ram swap (MiB) [pool ram swap]")
+print("== anonymous regions >16 MiB: ram swap (MiB) [pool ram swap]")
 for line in open(f"/proc/{pid}/maps"):
     f = line.split()
     if len(f) > 5: continue

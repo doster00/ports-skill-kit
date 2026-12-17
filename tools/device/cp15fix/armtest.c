@@ -13,7 +13,7 @@ static void run(const char *n, int k){
     if(k==3) __asm__ volatile("setend be\n setend le");
     _exit(0);}
   int st; waitpid(p,&st,0);
-  printf("%-14s %s\n", n, WIFSIGNALED(st)? (WTERMSIG(st)==4?"SIGILL":"outro sinal"):"ok");
+  printf("%-14s %s\n", n, WIFSIGNALED(st)? (WTERMSIG(st)==4?"SIGILL":"other signal"):"ok");
 }
 int main(int c,char**v){
   if(c>1) personality(PER_LINUX32);

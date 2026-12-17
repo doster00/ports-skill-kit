@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Triagem de recompilação estática de um PE x86-64 (somente leitura).
-Uso: python3 -I pe_triage.py ARQUIVO.exe [--no-disasm]
+"""Static-recompilation triage of an x86-64 PE (read-only).
+Usage: python3 -I pe_triage.py FILE.exe [--no-disasm]
 """
 import struct, sys, collections
 from capstone import Cs, CS_ARCH_X86, CS_MODE_64, CS_GRP_JUMP
@@ -14,9 +14,9 @@ machine, nsec = struct.unpack_from('<HH', d, pe+4)
 optsz = struct.unpack_from('<H', d, pe+20)[0]
 opt = pe + 24
 magic = struct.unpack_from('<H', d, opt)[0]
-print(f'arquivo: {path}  tamanho: {len(d)/1e6:.1f} MB  machine=0x{machine:x}  magic=0x{magic:x}')
+print(f'file: {path}  size: {len(d)/1e6:.1f} MB  machine=0x{machine:x}  magic=0x{magic:x}')
 if machine != 0x8664:
-    print('NÃO é x86-64 -> fora do Recomp-Framework'); sys.exit()
+    print('NOT x86-64 -> outside the Recomp-Framework'); sys.exit()
 imagebase = struct.unpack_from('<Q', d, opt+24)[0]
 ndirs = struct.unpack_from('<I', d, opt+108)[0]
 dirs = [struct.unpack_from('<II', d, opt+112+8*i) for i in range(ndirs)]
@@ -29,7 +29,7 @@ for i in range(nsec):
     secs.append((name, va, vsz, rptr, rsz, ch))
 print(f'imagebase=0x{imagebase:x}')
 for s in secs:
-    print(f'  seção {s[0]:8s} va=0x{s[1]:08x} vsize={s[2]/1e6:7.2f} MB  {"EXEC" if s[5] & 0x20000000 else ""}')
+    print(f'  section {s[0]:8s} va=0x{s[1]:08x} vsize={s[2]/1e6:7.2f} MB  {"EXEC" if s[5] & 0x20000000 else ""}')
 
 def off(rva):
     for n, va, vsz, rp, rs, ch in secs:
@@ -39,7 +39,7 @@ def off(rva):
 def cstr(rva):
     o = off(rva); e = d.index(b'\0', o); return d[o:e].decode(errors='replace')
 
-# importações
+# imports
 imp_rva = dirs[1][0]
 imports = collections.OrderedDict()
 o = off(imp_rva)
@@ -55,16 +55,16 @@ while True:
         t += 8
     imports[dll] = fns; o += 20
 tot = sum(len(v) for v in imports.values())
-print(f'\nimportações: {len(imports)} DLLs, {tot} funções')
+print(f'\nimports: {len(imports)} DLLs, {tot} functions')
 for dll, fns in imports.items():
     show = ', '.join(fns[:12]) + (' …' if len(fns) > 12 else '')
     print(f'  {dll:28s} {len(fns):4d}  {show}')
 # delay imports
 if ndirs > 13 and dirs[13][0]:
-    print('  (há delay-imports)')
-print(f'TLS: {"sim" if dirs[9][0] else "não"}   relocações: {dirs[5][1]} bytes   exceções(.pdata): {dirs[3][1]//12} entradas')
+    print('  (has delay-imports)')
+print(f'TLS: {"yes" if dirs[9][0] else "no"}   relocations: {dirs[5][1]} bytes   exceptions(.pdata): {dirs[3][1]//12} entries')
 
-# funções pela .pdata (tirando entradas encadeadas duplicadas)
+# functions from .pdata (dropping duplicate chained entries)
 p = off(dirs[3][0]); n = dirs[3][1] // 12
 funcs = {}
 for i in range(n):
@@ -72,11 +72,11 @@ for i in range(n):
     funcs.setdefault(b, e)
 starts = sorted(funcs)
 sizes = [funcs[s] - s for s in starts]
-print(f'funções (.pdata, inícios únicos): {len(starts)}  código coberto: {sum(sizes)/1e6:.1f} MB  maior: {max(sizes)/1e3:.0f} KB')
+print(f'functions (.pdata, unique starts): {len(starts)}  code covered: {sum(sizes)/1e6:.1f} MB  largest: {max(sizes)/1e3:.0f} KB')
 big = sorted(zip(sizes, starts), reverse=True)[:8]
-print('  maiores: ' + ', '.join(f'{imagebase+s:x}({z//1024}K)' for z, s in big))
+print('  largest: ' + ', '.join(f'{imagebase+s:x}({z//1024}K)' for z, s in big))
 
-# strings úteis
+# useful strings
 for pat in [b'GameMaker', b'YoYo', b'steam_api', b'Galaxy', b'galaxy', b'IDXGI', b'd3dcompiler', b'D3DCompile', b'XAudio', b'XInput', b'SDL', b'GLSL', b'#version', b'AVX', b'vulkan']:
     c = d.count(pat)
     if c: print(f'  string {pat.decode():14s} x{c}')
@@ -107,9 +107,9 @@ for s in starts:
         if m == 'jmp' and ins.operands and ins.operands[0].type != X.X86_OP_IMM: indjmp += 1
         if m == 'call' and ins.operands and ins.operands[0].type != X.X86_OP_IMM: indcall += 1
         if gs and (X.X86_GRP_AVX in gs or X.X86_GRP_AVX2 in gs or X.X86_GRP_FMA in gs): mn[m] += 1
-print(f'\ninstruções decodificadas: {ninsn}  não decodificadas: {bad}')
-print(f'saltos indiretos (switch/tail): {indjmp}   chamadas indiretas: {indcall}')
+print(f'\ninstructions decoded: {ninsn}  undecoded: {bad}')
+print(f'indirect jumps (switch/tail): {indjmp}   indirect calls: {indcall}')
 for k in ['AVX', 'AVX2', 'FMA', 'F16C', 'AVX512', 'SSE4.2', 'SSE4.1', 'SSSE3', 'BMI', 'BMI2', 'AES', 'SHA', 'ADX', 'MMX', 'x87']:
-    if grp[k]: print(f'  {k:7s} {grp[k]:8d} instruções em {len(grp_funcs[k]):6d} funções')
+    if grp[k]: print(f'  {k:7s} {grp[k]:8d} instructions in {len(grp_funcs[k]):6d} functions')
 for k, v in special.most_common(): print(f'  {k}: {v}')
-if mn: print('  AVX/FMA mais comuns: ' + ', '.join(f'{k}={v}' for k, v in mn.most_common(15)))
+if mn: print('  most common AVX/FMA: ' + ', '.join(f'{k}={v}' for k, v in mn.most_common(15)))

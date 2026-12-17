@@ -1,30 +1,30 @@
-# Tailscale no dArkOS (RG43H e afins)
+# Tailscale on dArkOS (RG43H and similar)
 
-Acesso remoto ao console por SSH de qualquer lugar, para alguém (ou um agente de IA) ajudar.
-Testado no RG43H (dArkOS RG43H 1.13, kernel 5.10.226) em 09/12/2026: login por QR no celular e SSH pela tailnet funcionando.
+Remote SSH access to the console from anywhere, so someone (or an AI agent) can help.
+Tested on the RG43H (dArkOS RG43H 1.13, kernel 5.10.226) on 2026-12-09: QR login from a phone and SSH over the tailnet working.
 
-## Instalar
-- Copie `Tailscale.sh` para `/roms/tools/` e a pasta `tailscale/` para `/roms/tools/tailscale/`.
-- Ponha `tailscale` e `tailscaled` (pacote `tailscale_<versão>_arm64.tgz` de pkgs.tailscale.com/stable) em `/roms/tools/tailscale/bin/`.
-- Tudo fica em `/roms` (sobrevive ao OTA). O serviço de boot (`/etc/systemd/system/tailscale-handheld.service`) é criado pelo menu.
+## Install
+- Copy `Tailscale.sh` to `/roms/tools/` and the `tailscale/` folder to `/roms/tools/tailscale/`.
+- Put `tailscale` and `tailscaled` (package `tailscale_<version>_arm64.tgz` from pkgs.tailscale.com/stable) in `/roms/tools/tailscale/bin/`.
+- Everything lives in `/roms` (survives OTA updates). The boot service (`/etc/systemd/system/tailscale-handheld.service`) is created by the menu.
 
-## Usar (só console + celular)
-Ferramentas → Tailscale → **Turn on / Log in** → aparece um QR → escaneie com o celular e faça login → "Connected!" com o IP 100.x.
-Ative **Start on boot** para reconectar sozinho.
+## Use (console + phone only)
+Tools → Tailscale → **Turn on / Log in** → a QR code appears → scan it with the phone and log in → "Connected!" with the 100.x IP.
+Enable **Start on boot** to reconnect automatically.
 
-## Dar acesso a quem vai ajudar
-- Quem ajuda está na **mesma conta**: basta o IP 100.x.
-- Conta **diferente**: no painel do Tailscale, Share do aparelho para a conta de quem ajuda.
-- Sem conta: mande o **link** de baixo do QR para quem ajuda abrir na conta dele (o console entra na tailnet dele).
+## Giving access to whoever is helping
+- If the helper is on the **same account**: the 100.x IP is enough.
+- **Different** account: in the Tailscale admin panel, Share the device with the helper's account.
+- No account: send the **link** below the QR code to the helper so they open it in their own account (the console joins their tailnet).
 
-## Para agentes de IA (sem terminal interativo)
-- Primeira conexão: `ssh -o StrictHostKeyChecking=accept-new ark@100.x.y.z` (senão "Host key verification failed").
-- O agente não digita senha: ponha a **chave pública** dele em `/home/ark/.ssh/authorized_keys`.
-- Troque a senha padrão `ark` antes de expor o SSH.
+## For AI agents (no interactive terminal)
+- First connection: `ssh -o StrictHostKeyChecking=accept-new ark@100.x.y.z` (otherwise "Host key verification failed").
+- The agent does not type a password: put its **public key** in `/home/ark/.ssh/authorized_keys`.
+- Change the default `ark` password before exposing SSH.
 
-## Detalhes técnicos
-- O kernel do RG43H não tem `CONFIG_TUN` (nem módulo) → `tailscaled --tun=userspace-networking`. Conexões que chegam pela
-  tailnet aparecem no sshd vindas de `127.0.0.1`; o console alcança outros nós só via proxy SOCKS5/HTTP (não necessário p/ suporte).
-- A fonte do console (Lat7-Terminus) não tem os meios-blocos do `tailscale up --qr`: `qr.py` redesenha o QR com espaços de
-  fundo branco/preto (2 colunas por módulo) usando a fonte 12x6.
-- Menu em inglês porque a fonte do console não tem ã/ç.
+## Technical details
+- The RG43H kernel has no `CONFIG_TUN` (not even as a module) → `tailscaled --tun=userspace-networking`. Connections arriving over the
+  tailnet show up in sshd coming from `127.0.0.1`; the console reaches other nodes only through a SOCKS5/HTTP proxy (not needed for support).
+- The console font (Lat7-Terminus) lacks the half blocks used by `tailscale up --qr`: `qr.py` redraws the QR with
+  white/black background spaces (2 columns per module) using the 12x6 font.
+- The menu is in English because the console font has no accented characters.

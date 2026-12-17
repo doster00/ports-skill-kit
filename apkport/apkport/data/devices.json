@@ -1,10 +1,10 @@
 {
-  "_comment": "Perfis sao apenas PADROES para planejar no PC. No aparelho, tools/probe-console.sh mede o SoC, o painel, o libmali e o userland armhf de verdade e esses valores vencem.",
+  "_comment": "Profiles are only DEFAULTS for planning on the PC. On the device, tools/probe-console.sh measures the SoC, the panel, libmali and the armhf userland for real, and those values win.",
   "profiles": {
     "generic": {
       "aliases": ["auto", "any"],
       "tier": "mid",
-      "gpu": "desconhecida",
+      "gpu": "unknown",
       "armhf_userland": "probe"
     },
     "rk3326": {
@@ -33,13 +33,13 @@
       "gpu": "Mali-G52 2EE (Bifrost)",
       "gles": "3.2",
       "tier": "mid",
-      "panels": ["720x1280 (vertical, RG52 Mini)", "1024x768 (RG43V Pro)"],
+      "panels": ["720x1280 (portrait, RG52 Mini)", "1024x768 (RG43V Pro)"],
       "armhf_userland": "probe",
       "known_fixes": [
-        "Ports que embutem libMali.so: trocar pelo Mali do firmware (ex.: libmali-bifrost-g52-g29p1.so). display.mali=firmware faz isso.",
-        "RG52 Mini tem painel vertical 720x1280: usar glibc/SDL2/ALSA do sistema para a imagem nao ficar deitada. display.rotate=auto faz isso."
+        "Ports that bundle libMali.so: replace it with the firmware Mali (e.g. libmali-bifrost-g52-g29p1.so). display.mali=firmware does this.",
+        "The RG52 Mini has a portrait 720x1280 panel: use the system glibc/SDL2/ALSA so the image is not sideways. display.rotate=auto does this."
       ]
     }
   },
-  "unknown_soc_note": "rk3523 nao e um SoC conhecido de portateis; se o aparelho for outro (ex.: rk3326), o probe no aparelho informa o SoC real."
+  "unknown_soc_note": "rk3523 is not a known handheld SoC; if the device is another one (e.g. rk3326), the on-device probe reports the real SoC."
 }

@@ -1,59 +1,63 @@
-# Ports para consoles Linux ARM — guia para qualquer agente (Claude, Codex, outros)
+# Ports for Linux ARM handhelds — guide for any coding agent (Claude, Codex, others)
 
-Raiz: a pasta deste arquivo (todos os caminhos são relativos a ela). Responda no idioma do usuário.
-Skill correspondente: `skills/ports/SKILL.md` (instalada por `instalar.py`). Créditos: `CREDITOS.md`.
+Root: the folder of this file (every path is relative to it). Reply in the user's language.
+Matching skill: `skills/ports/SKILL.md` (installed by `install.py`). Credits: `CREDITS.md`.
 
-O usuário pede de três jeitos. Identifique qual é e siga a receita; não peça detalhes que a base já responde.
+Users ask in one of three ways. Identify which one and follow the recipe; do not ask for details the base already answers.
 
-## 1. "Crie o port do jogo X"
+## 1. "Create the port of game X"
 
-1. **Ache o jogo** onde o usuário disser (pasta da Steam/GOG, Downloads). Não baixe jogo nem APK.
-2. **Já foi avaliado?** Procure o nome em `port-knowledge/PORTS.md` (inclui jogos só analisados e descartados) e,
-   se possível, um port pronto de terceiros (PortMaster, NextOS). Veredito "inviável": leia o motivo e só continue se algo mudou.
-3. **Identifique engine e build** (só leitura): Unity (versão em `globalgamemanagers`/`*_Data`, Mono = `Managed/*.dll`,
-   IL2CPP = `GameAssembly.dll` + `global-metadata.dat`), GameMaker (`data.win`: tem CODE/VARI/FUNC = VM; sem = YYC),
-   Godot (`.pck`), LÖVE, Defold, Clickteam, RenPy, Switch (NSP/XCI: `tools/switch/swpkg.py`), nativo (imports do `.exe`).
-   Confira se existe build Linux, macOS arm64, Android ou Switch do mesmo jogo.
-4. **Escolha a rota** em `port-knowledge/ROUTES.md`. APK: `apkport/AGENTS.md`. Unity de PC: pmunity.
-5. **Crie a pasta** do port com `python port-template/new-port.py <pasta>/<nome-curto>` e registre o veredito no `STATUS.md`.
-6. **Console alvo** pela RAM e pela tela (`port-knowledge/DEVICES.md`). Sem console indicado, use o de mais RAM do usuário e diga qual.
-7. Construa, empacote sem dados do jogo, teste no aparelho (`port-knowledge/TESTE-NO-CONSOLE.md`), peça confirmação visual,
-   atualize `STATUS.md`, `PORTS.md` e, se aprendeu algo geral, uma entrada da base.
+1. **Find the game** where the user says (Steam/GOG folder, Downloads). Never download a game, APK, key or firmware.
+2. **Licensing gate.** The game must be an original, unmodified copy the user owns. PairIP, a modified/repacked/"patched"
+   APK, subscription or account gates, Play Integrity, DRM or online activation stop the route: explain and ask for an
+   unprotected build from the publisher (`port-knowledge/entries/protection-and-licensing.md`).
+3. **Evaluated before?** Look the name up in `port-knowledge/PORTS.md` (your own catalog) and, if possible, a finished
+   third-party port (PortMaster, NextOS). Verdict "not viable": read the reason and continue only if something changed.
+4. **Identify engine and build** (read only): Unity (version in `globalgamemanagers`/`*_Data`, Mono = `Managed/*.dll`,
+   IL2CPP = `GameAssembly.dll` + `global-metadata.dat`), GameMaker (`data.win`: has CODE/VARI/FUNC = VM; without = YYC),
+   Godot (`.pck`), LÖVE, Defold, Clickteam, RenPy, Switch (the user's own dump: `tools/switch/swpkg.py`), native (`.exe` imports).
+   Check whether a Linux, macOS arm64, Android or Switch build of the same game exists.
+5. **Choose the route** in `port-knowledge/ROUTES.md`. APK: `apkport/AGENTS.md`. PC Unity: pmunity.
+6. **Create the port folder** with `python port-template/new-port.py <folder>/<short-name>` and record the verdict in `STATUS.md`.
+7. **Target device** by RAM and screen (`port-knowledge/DEVICES.md`). With no device given, use the user's device with the most RAM and say which.
+8. Build, package without game data, test on the device (`port-knowledge/DEVICE-TESTING.md`), ask for visual confirmation,
+   update `STATUS.md`, `PORTS.md` and, if you learned something general, an entry of the base.
 
-## 2. "Corrija o problema X do port Y"
+## 2. "Fix problem X in port Y"
 
-1. Ache Y em `port-knowledge/PORTS.md` e leia o `AGENTS.md`/`STATUS.md` da pasta do port.
-2. Procure o sintoma em `port-knowledge/INDEX.md` e abra só a entrada pertinente.
-3. Uma hipótese e um teste que a distinga por vez. Guarde o original (`.orig`/`.before-*`) antes de trocar qualquer arquivo.
-4. Atualize o estado com o que foi medido; publique a lição em `port-knowledge/` se servir a outro port.
+1. Find Y in `port-knowledge/PORTS.md` and read the `AGENTS.md`/`STATUS.md` in the port folder.
+2. Look the symptom up in `port-knowledge/INDEX.md` and open only the relevant entry.
+3. One hypothesis and one test that tells it apart at a time. Keep the original (`.orig`/`.before-*`) before replacing any file.
+4. Update the state with what was measured; publish the lesson in `port-knowledge/` if it serves another port.
 
 ## 3. Firmware
 
-Este kit trata de jogos. Para kernel, DTB, serviços e bootloader use a documentação do seu firmware; guarde o original
-e escreva a reversão antes de mudar qualquer coisa do sistema.
+This kit is about games. For kernel, DTB, services and bootloader use your firmware's documentation; keep the original
+and write down the rollback before changing anything in the system.
 
-## Regras que valem sempre
+## Rules that always apply
 
-- **Dados de jogo nunca são distribuídos** (APK, OBB, ISO, `data.win`, `game.droid`, `libil2cpp.so`, assets, saves).
-- **Não contorne proteção**: licença, DRM, ativação online. Pare e explique. PairIP em APK é aviso: distribua só a estrutura.
-- **Não invente sucesso.** Separe validação local / rodou no aparelho / imagem confirmada / som / controle.
-  Processo vivo, áudio ou contador de quadros não provam imagem.
-- **Console é do usuário.** Avise antes de parar o EmulationStation ou matar um jogo; restaure só o que você mudou.
-- **Não imprima credenciais** nem as grave em arquivos.
-- Windows: não reescreva texto com `Get-Content`/`Set-Content` do PowerShell 5.1; `.sh` sempre com LF.
-- Registre hash/commit, configuração, resultado e evidência de cada experimento. Não repita teste descartado.
-- **Código de terceiros**: respeite a licença e credite o autor no pacote e em `CREDITOS.md`.
+- **Game data is never distributed** (APK, OBB, ISO, `data.win`, `game.droid`, `libil2cpp.so`, assets, saves).
+- **Original copies only; never work around protection**: licensing, DRM, subscription/account gates, integrity checks,
+  online activation. Modified or repacked copies are refused. Stop and explain.
+- **Do not invent success.** Keep apart: local validation / ran on the device / image confirmed / sound / controls.
+  A live process, audio or a frame counter does not prove an image.
+- **The device belongs to the user.** Warn before stopping EmulationStation or killing a game; restore only what you changed.
+- **Never print credentials** nor write them to files.
+- Windows: do not rewrite text with PowerShell 5.1 `Get-Content`/`Set-Content`; `.sh` files always with LF.
+- Record hash/commit, configuration, result and evidence of each experiment. Do not repeat a discarded test.
+- **Third-party code**: respect its license and credit the author in the package and in `CREDITS.md`.
 
-## Mapa
+## Map
 
-| Caminho | Para que serve |
+| Path | Purpose |
 |---|---|
-| `port-knowledge/PORTS.md` | jogos avaliados: rota, console, estado |
-| `port-knowledge/ROUTES.md` | engine → rota → ferramenta; o que é inviável e por quê |
-| `port-knowledge/DEVICES.md` | consoles (SoC, RAM, tela, GPU, peculiaridades) |
-| `port-knowledge/TESTE-NO-CONSOLE.md` | teste por SSH sem atrapalhar: parar ES, captura, log, volume, injeção |
-| `port-knowledge/INDEX.md` + `entries/` | lições por sintoma |
-| `port-template/` | gerador de projeto novo |
-| `tools/` | ferramentas comuns (`tools/README.md`) |
-| `apkport/`, `ferramentas/` | apkport, portgen, forceclose |
-| `skills/ports/` | a skill |
+| `port-knowledge/PORTS.md` | your catalog of evaluated games: route, device, state (starts empty) |
+| `port-knowledge/ROUTES.md` | engine → route → tool; what is not viable and why |
+| `port-knowledge/DEVICES.md` | devices (SoC, RAM, screen, GPU, quirks) |
+| `port-knowledge/DEVICE-TESTING.md` | testing over SSH without getting in the way: stopping ES, capture, logs, volume, input injection |
+| `port-knowledge/INDEX.md` + `entries/` | lessons by symptom |
+| `port-template/` | new project generator |
+| `tools/` | shared tools (`tools/README.md`) |
+| `apkport/`, `extras/` | apkport, portgen, forceclose |
+| `skills/ports/` | the skill |

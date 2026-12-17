@@ -59,7 +59,7 @@ def pid_stat(pid):
 
 def linux():
     if sys.platform != "linux":
-        raise ValueError("Execute probe/collect/profile no Linux do console (ou WSL para teste local).")
+        raise ValueError("Run probe/collect/profile on the console's Linux (or WSL for local testing).")
 
 
 def sensors():
@@ -88,15 +88,15 @@ def probe():
                              "perf_event_paranoid": read("/proc/sys/kernel/perf_event_paranoid"),
                              "perf_capture_tested": False,
                              "gpu_metrics": None, "frame_metrics": None},
-            "limitations": ["Modelo fisico/revisao e painel logico exigem confirmacao.",
-                            "Presenca de perf nao comprova permissao, PMU ou unwinding.",
-                            "GPU e frames nao sao coletados automaticamente."]}
+            "limitations": ["Physical model/revision and logical panel require confirmation.",
+                            "The presence of perf does not prove permission, PMU or unwinding.",
+                            "GPU and frames are not collected automatically."]}
 
 
 def identity(pid):
     stat = pid_stat(pid)
     if not stat:
-        raise ValueError("PID ausente ou /proc inacessivel: {}".format(pid))
+        raise ValueError("PID missing or /proc inaccessible: {}".format(pid))
     exe = None
     digest = None
     try:
@@ -167,14 +167,14 @@ def frame_stats(path):
     with open(path, newline="", encoding="utf-8-sig") as source:
         reader = csv.DictReader(source)
         if "frame_ms" not in (reader.fieldnames or []):
-            raise ValueError("CSV de frames precisa da coluna frame_ms.")
+            raise ValueError("The frames CSV needs a frame_ms column.")
         values = [float(row["frame_ms"]) for row in reader]
     if not values or any(not math.isfinite(v) or v <= 0 for v in values):
-        raise ValueError("frame_ms precisa conter valores finitos positivos.")
+        raise ValueError("frame_ms must contain positive finite values.")
     result = stats(values)
     result["source"] = str(path)
     result["fps_from_mean_interval"] = 1000.0 / result["mean"]
-    result["meaning"] = "Intervalos fornecidos externamente; ponto de medicao e imagem nao verificados."
+    result["meaning"] = "Intervals supplied externally; measurement point and image not verified."
     return result
 
 
@@ -230,13 +230,13 @@ def summarize(meta, samples, frames=None):
             sensor_values.setdefault("thermal/" + name + "/" + str(info["type"]), []).append(info["celsius"])
         for name, info in sample["sensors"]["cpufreq_khz"].items():
             sensor_values.setdefault("cpufreq_khz/" + name, []).append(info["scaling_cur_freq"])
-    limitations = ["100% CPU = um nucleo logico; nao e porcentagem da capacidade total.",
-                   "CPU nao identifica funcao, espera GPU, causa de lentidao ou imagem real.",
-                   "Threads curtas entre amostras podem nao aparecer; cobertura por thread e parcial.",
-                   "Hash identifica executavel, nao todas as bibliotecas/assets/configuracoes.",
-                   "Overhead da coleta e repetibilidade da cena precisam de verificacao."]
+    limitations = ["100% CPU = one logical core; it is not a percentage of total capacity.",
+                   "CPU does not identify a function, GPU wait, the cause of slowness or the real image.",
+                   "Short-lived threads between samples may not appear; per-thread coverage is partial.",
+                   "The hash identifies the executable, not all libraries/assets/configurations.",
+                   "Collection overhead and scene repeatability need verification."]
     if len(samples) < 2:
-        limitations.append("Amostras insuficientes para calcular utilizacao.")
+        limitations.append("Not enough samples to compute utilization.")
     return {"schema": 1, "kind": "telemetry", "scene": meta["scene"], "config": meta["config"],
             "device": {key: meta["device"].get(key) for key in ("hostname", "kernel", "architecture", "device_tree_model")},
             "target": meta["target"], "termination": meta.get("termination"),
@@ -308,10 +308,10 @@ def compare(args):
     warnings = []
     for key in ("device", "scene", "config"):
         if before.get(key) != after.get(key):
-            warnings.append("Diferenca em {}: conferir comparabilidade e alteracao pretendida.".format(key))
+            warnings.append("Difference in {}: check comparability and the intended change.".format(key))
     hashes = [item.get("target", {}).get("exe_sha256") for item in (before, after)]
     if None in hashes or hashes[0] != hashes[1]:
-        warnings.append("Executaveis diferentes ou hash ausente; documentar a alteracao.")
+        warnings.append("Different executables or missing hash; document the change.")
     metrics = {}
     for key in ("cpu_percent_mean", "duration_seconds"):
         a, b = before.get(key), after.get(key)
@@ -319,7 +319,7 @@ def compare(args):
     for key in ("mean", "p95", "p99"):
         a, b = (before.get("frames") or {}).get(key), (after.get("frames") or {}).get(key)
         metrics["frame_ms_" + key] = {"before": a, "after": b, "delta": b - a if a is not None and b is not None else None}
-    warnings.append("Comparacao descritiva: nao prova ganho, causalidade ou equivalencia visual; repetir a cena.")
+    warnings.append("Descriptive comparison: does not prove gain, causality or visual equivalence; repeat the scene.")
     return {"metrics": metrics, "warnings": warnings}
 
 
@@ -327,10 +327,10 @@ def profile(args):
     linux()
     perf = shutil.which("perf")
     if not perf:
-        raise ValueError("perf ausente. Use collect; instale build compativel apenas como tarefa separada.")
+        raise ValueError("perf is missing. Use collect; install a compatible build only as a separate task.")
     target = identity(args.pid)
     if args.tid is not None and not Path("/proc/{}/task/{}".format(args.pid, args.tid)).exists():
-        raise ValueError("TID nao pertence ao PID informado.")
+        raise ValueError("TID does not belong to the given PID.")
     output = new_dir(args.out).resolve()
     command = [perf, "record", "-o", str(output / "perf.data"), "-e", args.event,
                "-F", str(args.frequency)]
@@ -341,9 +341,9 @@ def profile(args):
     if maps is not None:
         (output / "maps.txt").write_text(maps + "\n", encoding="utf-8")
     meta = {"schema": 1, "device": probe(), "target": target, "command": command,
-            "limitations": ["Amostras on-CPU; nao medem diretamente tempo bloqueado.",
-                            "Mapas e executavel nao garantem simbolizacao de loaders Android/JIT.",
-                            "perf.data e maps podem conter caminhos/dados privados: nao publicar automaticamente."]}
+            "limitations": ["On-CPU samples; they do not directly measure blocked time.",
+                            "Maps and the executable do not guarantee symbolization of Android/JIT loaders.",
+                            "perf.data and maps may contain private paths/data: do not publish automatically."]}
     dump(output / "metadata.json", meta)
     with (output / "perf.log").open("w", encoding="utf-8") as log:
         proc = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT)
@@ -362,17 +362,17 @@ def profile(args):
     meta["same_target_at_end"] = current is not None and current["start_ticks"] == target["start_ticks"]
     dump(output / "metadata.json", meta)
     if code:
-        raise ValueError("perf falhou ({}); veja {}. Permissoes/configuracoes nao foram alteradas.".format(code, output / "perf.log"))
+        raise ValueError("perf failed ({}); see {}. Permissions/settings were not changed.".format(code, output / "perf.log"))
     return {"out": str(output), "perf_data": str(output / "perf.data"),
             "same_target_at_end": meta["same_target_at_end"],
-            "next": "perf report --stdio --no-children -i <perf.data>; confira amostras perdidas e simbolos em perf.log"}
+            "next": "perf report --stdio --no-children -i <perf.data>; check lost samples and symbols in perf.log"}
 
 
 def bounded(low, high, integer=False):
     def parse(text):
         value = int(text) if integer else float(text)
         if not math.isfinite(value) or not low <= value <= high:
-            raise argparse.ArgumentTypeError("Valor deve estar entre {} e {}".format(low, high))
+            raise argparse.ArgumentTypeError("Value must be between {} and {}".format(low, high))
         return value
     return parse
 
@@ -380,22 +380,22 @@ def bounded(low, high, integer=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("probe", help="Inventario Linux somente leitura, JSON em stdout")
-    item = sub.add_parser("collect", help="Coleta leve, sem iniciar/parar o jogo")
+    sub.add_parser("probe", help="Read-only Linux inventory, JSON on stdout")
+    item = sub.add_parser("collect", help="Lightweight collection, without starting/stopping the game")
     item.add_argument("--pid", type=bounded(1, 2**31 - 1, True), required=True)
     item.add_argument("--out", required=True)
     item.add_argument("--seconds", type=bounded(1, 3600), default=30)
     item.add_argument("--interval", type=bounded(.1, 60), default=1)
     item.add_argument("--scene", required=True)
-    item.add_argument("--config", default="nao informada")
-    item = sub.add_parser("report", help="Resumo offline; aceita CSV externo de frames")
+    item.add_argument("--config", default="not provided")
+    item = sub.add_parser("report", help="Offline summary; accepts an external frames CSV")
     item.add_argument("capture")
     item.add_argument("--frames")
     item.add_argument("--out")
-    item = sub.add_parser("compare", help="Comparacao descritiva de dois resumos")
+    item = sub.add_parser("compare", help="Descriptive comparison of two summaries")
     item.add_argument("before")
     item.add_argument("after")
-    item = sub.add_parser("profile", help="Captura perf explicita, sem mudar permissoes")
+    item = sub.add_parser("profile", help="Explicit perf capture, without changing permissions")
     item.add_argument("--pid", type=bounded(1, 2**31 - 1, True), required=True)
     item.add_argument("--tid", type=bounded(1, 2**31 - 1, True))
     item.add_argument("--out", required=True)

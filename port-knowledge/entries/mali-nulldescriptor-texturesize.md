@@ -1,13 +1,13 @@
-# libmali g29p1 derruba o processo ao criar pipeline com textureSize e nullDescriptor
+# libmali g29p1 crashes the process when creating a pipeline with textureSize and nullDescriptor
 
-- Escopo observado: RG43H Pro (RK3562, Mali-G52), libmali `g29p1` (Vulkan 1.3.303), dArkOS 1.13, 01/12/2026, host do DroidPlay Core portado
-  para Linux (Animal Well de Switch). Outros drivers Mali/versões não testados.
-- Como reconhecer: SIGSEGV com endereço baixo (0x44) dentro de `libmali.so` durante `vkCreateGraphicsPipelines`; só nos pipelines cujo fragment shader
-  usa `textureSize` (`OpImage` + `OpImageQuerySizeLod` num sampler combinado); os demais compilam.
-- Causa: o dispositivo criado com `VK_EXT_robustness2` e `nullDescriptor = VK_TRUE`. O mesmo par de shaders compila num dispositivo sem esse recurso.
-- Teste que distingue: (1) despejar o módulo que o driver recebe e criar o pipeline fora do app (reprodutor `ports/animal-well/src/dmlinux/tools/vkpipe.c`,
-  dispositivo "limpo") — compila; (2) no app, desligar só o `nullDescriptor` — some a queda. Descartados no caso: filtro bilinear emulado, função auxiliar
-  (inline), SPIR-V inválido (`spirv-val` ok).
-- Correção: não ativar `nullDescriptor` no Mali-G52 (DroidPlay: `DM_VK_POOL=0`, que também desliga o pool de texturas por ID, já inútil sem descriptor
-  indexing). Se o app depende de descritor nulo, use descritores "dummy" válidos.
-- Fonte: `<ports>/animal-well/experiments/2026-12-01-droidplay-linux.md` (seção "Imagem no RG43H").
+- Observed scope: RG43H Pro (RK3562, Mali-G52), libmali `g29p1` (Vulkan 1.3.303), dArkOS 1.13, 2026-12-01, DroidPlay Core host ported
+  to Linux (Animal Well from Switch). Other Mali drivers/versions not tested.
+- How to recognize: SIGSEGV with a low address (0x44) inside `libmali.so` during `vkCreateGraphicsPipelines`; only for pipelines whose fragment shader
+  uses `textureSize` (`OpImage` + `OpImageQuerySizeLod` on a combined sampler); the others compile.
+- Cause: the device was created with `VK_EXT_robustness2` and `nullDescriptor = VK_TRUE`. The same shader pair compiles on a device without that feature.
+- Discriminating test: (1) dump the module the driver receives and create the pipeline outside the app (reproducer `ports/animal-well/src/dmlinux/tools/vkpipe.c`,
+  "clean" device): it compiles; (2) in the app, turn off only `nullDescriptor`: the crash goes away. Ruled out here: emulated bilinear filter, helper function
+  (inline), invalid SPIR-V (`spirv-val` ok).
+- Fix: do not enable `nullDescriptor` on the Mali-G52 (DroidPlay: `DM_VK_POOL=0`, which also turns off the per-ID texture pool, already useless without descriptor
+  indexing). If the app depends on null descriptors, use valid "dummy" descriptors.
+- Source: `<ports>/animal-well/experiments/2026-12-01-droidplay-linux.md` (section "Imagem no RG43H").

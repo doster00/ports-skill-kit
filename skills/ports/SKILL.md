@@ -1,91 +1,98 @@
 ---
 name: ports
-description: Criar projetos de port e diagnosticar jogos Android, PC, Switch ou emulação em consoles Linux ARM (R36S, RG43H, RG43V, RG52 Mini e afins). Use para loaders, compatibilidade gráfica, memória e desempenho de jogos. Para firmware, use darkos-aislpc.
+description: Create port projects and diagnose Android, PC, Switch or emulated games on Linux ARM handhelds (R36S, RG43H, RG43V, RG52 Mini and similar). Use for loaders, graphics compatibility, memory and game performance. For firmware, use darkos-aislpc.
 ---
 
-# Ports Linux ARM
+# Linux ARM ports
 
-**Raiz da base: `<kit>`** (o `instalar.py` escreve aqui o caminho do kit). Todo caminho relativo nesta skill parte dela, não da pasta atual nem da pasta da skill
-(a skill também é carregada globalmente, por junção, em qualquer projeto). Regras e receitas gerais: `<kit>/AGENTS.md`. Créditos: `<kit>/CREDITOS.md`.
+**Knowledge base root: `<kit>`** (`install.py` writes the kit path here). Every relative path in this skill starts there, not at the current folder
+or at the skill folder (the skill is installed globally and works from any project). General rules and recipes:
+`<kit>/AGENTS.md`. Credits: `<kit>/CREDITS.md`.
 
-Resolva a fase atual com evidência reproduzível, preservando o jogo do usuário.
+Solve the current phase with reproducible evidence, keeping the user's game intact.
 
-## Ciclo
+## Cycle
 
-1. **Já existe?** Procure o jogo em `port-knowledge/PORTS.md` e, se houver tempo, um port de terceiros (PortMaster, NextOS).
-   Port pronto de terceiros encerra ou muda a nossa rota (Animal Well, 02/12/2026); estude-o só lendo e dê crédito.
-2. **Projeto.** Novo: `port-template/new-port.py <destino>`. Existente: preserve a estrutura e leia o `STATUS.md`
-   (modelo em `tools/handheld/STATUS.template.md`). Anote backend, origem dos dados, aparelho, firmware e objetivo observável.
-   Sintoma conhecido: `port-knowledge/INDEX.md` primeiro.
-3. **Rota** (`port-knowledge/ROUTES.md`), em resumo:
-   - APK: `<kit>/apkport/AGENTS.md`; **sempre** `analyze` e `plan` antes de escolher ferramenta, com o `.xapk`/`.apks` inteiro
-     (o APK base sozinho não tem as `.so` e sai "java-only"). A rota de Unity depende da ABI: só `armeabi-v7a` → pmunity
-     (`ua_host` armv7); com `arm64-v8a` → portgen (`unity6-gles3`/`dtr-loader`), pmunity como reserva. `blocked`: mostre
-     blockers/alternatives e pare essa rota, sem `--force`. PairIP/licensecheck é **aviso**, não bloqueio (distribuímos só a estrutura).
-   - Unity de PC: pmunity (`port check` → doador → `port new`); armadilhas em `entries/unity-pmunity-armadilhas.md`.
-   - Switch: `tools/switch/swpkg.py` (build-id, bss, serviços, imports). OpenGL → runtime NextOS/20XX; NVN → carregador
-     T2 (NVN→GLES, preferido no R36S) ou DroidPlay (NVN→Vulkan). Antes de traduzir shader, procure o fonte embutido no `.NVN`
-     (`tools/switch/nvn_extract_src.py`). Entrada: `entries/switch-nso-nativo.md`.
-   - PC nativo sem rota box64/Wine: `tools/recomp/pe_triage.py` e `entries/recomp-estatica-pc-x86-64.md` antes de prometer algo.
-   - GameMaker: `data.win` sem CODE = YYC → gmloader inviável (`tools/recomp/yyc_scan.py`).
-4. **Antes de adaptar um backend**, confira arquitetura, símbolos glibc, API gráfica e recursos efetivamente suportados.
-   Versão Vulkan não prova suporte a cada feature. Não anuncie recursos inexistentes nem retorne sucesso fictício de stubs.
-5. **Loader, uma fase por vez:** relocações → construtores → JNI_OnLoad → criação → primeiro frame → áudio → controle → saves.
-6. **Uma variável por experimento.** Preserve referência funcional (`.orig`/`.before-*`), identifique o binário por hash/build-id
-   e confira a cópia realmente executada. Não substitua `.so` com o jogo rodando.
-7. **Feche a fase:** estado com evidência, limitações e próximo teste. Lição que vale para outro port vai para
-   `port-knowledge/entries/` + `INDEX.md` na mesma sessão. Para APK, conclua os `todo`, valide e só depois empacote;
-   outros backends precisam de validação equivalente (layout, licenças, ausência de dados do jogo; `entries/pacote-entrega-checklist.md`).
+1. **Does it exist already?** Look the game up in `port-knowledge/PORTS.md` and, if time allows, a third-party port
+   (PortMaster, NextOS). A finished third-party port ends or changes our route; study it by reading only and credit it.
+2. **Project.** New: `port-template/new-port.py <destination>`. Existing: keep its structure and read `STATUS.md`
+   (template in `tools/handheld/STATUS.template.md`). Write down backend, data origin, device, firmware and an observable goal.
+   Known symptom: `port-knowledge/INDEX.md` first.
+3. **Licensing gate.** The game must come from the user, as an original, unmodified copy. PairIP, a modified/repacked/"patched"
+   APK, a subscription or account gate, Play Integrity, DRM or online activation **stop the route**: explain and ask for an
+   unprotected build from the publisher (`entries/protection-and-licensing.md`). `apkport` and `portgen` block these cases.
+4. **Route** (`port-knowledge/ROUTES.md`), in short:
+   - APK: `<kit>/apkport/AGENTS.md`; **always** run `analyze` and `plan` before choosing a tool, with the whole `.xapk`/`.apks`
+     (the base APK alone lacks the `.so` files and reports "java-only"). The Unity route depends on the ABI: `armeabi-v7a`
+     only → pmunity (`ua_host` armv7); with `arm64-v8a` → portgen (`unity6-gles3`/`dtr-loader`), pmunity as fallback.
+     `blocked`: show blockers/alternatives and stop that route; never `--force` it.
+   - PC Unity: pmunity (`port check` → donor → `port new`); pitfalls in `entries/unity-pmunity-pitfalls.md`.
+   - Switch (a dump of the user's own console and cartridge): `tools/switch/swpkg.py` (build-id, bss, services, imports).
+     OpenGL → NextOS/20XX runtime; NVN → T2 loader (NVN→GLES, preferred on R36S) or DroidPlay (NVN→Vulkan). Before translating
+     shaders, look for the embedded source in the `.NVN` (`tools/switch/nvn_extract_src.py`). Entry: `entries/switch-nso-native.md`.
+   - Native PC without a box64/Wine route: `tools/recomp/pe_triage.py` and `entries/static-recomp-pc-x86-64.md` before promising anything.
+   - GameMaker: `data.win` without CODE = YYC → gmloader not viable (`tools/recomp/yyc_scan.py`).
+5. **Before adapting a backend**, check architecture, glibc symbols, graphics API and the features actually supported.
+   A Vulkan version number does not prove each feature. Do not advertise missing features or return fake success from stubs.
+6. **Loader, one phase at a time:** relocations → constructors → JNI_OnLoad → creation → first frame → audio → input → saves.
+7. **One variable per experiment.** Keep a working reference (`.orig`/`.before-*`), identify the binary by hash/build-id
+   and check the copy that actually runs. Never replace a `.so` while the game is running.
+8. **Close the phase:** state with evidence, limitations and next test. A lesson useful for another port goes to
+   `port-knowledge/entries/` + `INDEX.md` in the same session. For APKs, finish the `todo` items, validate, then package;
+   other backends need equivalent validation (layout, licenses, no game data; `entries/delivery-package-checklist.md`).
 
-## Lições que mudam a decisão (nov–dez/2026)
+## Lessons that change decisions
 
-- **Imagem só por captura ou pelo usuário.** 60 fps, áudio e `eglSwapBuffers` não provam imagem: no UnMetal a GL de função fixa
-  dava tela preta a 60 fps (`entries/switch-gl-funcao-fixa.md`). Converta capturas cruas com `tools/device/raw2png.py`.
-- **Teste por SSH ≠ jogo aberto pelo menu.** O ES ocupa 100–230 MB; no limite de 1 GB o jogo só cabe se o launcher fechar o ES
-  e religá-lo ao sair (`entries/launcher-fecha-es.md`). Meça a RAM do jogo lançado do jeito do usuário.
-- **Memória da GPU não aparece como anon.** No Mali ela vem como `file-rss`; cada RenderTexture custa ~173 KB de malloc do driver.
-  Meça com `gpu_memory`/`mem_profile` e `tools/gpu/vkmemlog/` antes de culpar o heap do jogo (`entries/memoria-1gb.md`).
-- **R36S esquenta.** Passa de 80 °C em ~2 min com a GPU cheia e a guarda do `port_clocks.py` recua para 400 MHz; compare com o
-  mesmo estado térmico e registre a temperatura (`entries/gpu-por-draw-shaders-do-jogo.md`, `entries/achar-o-teto-e-medir.md`).
-- **Custo de GPU fica em poucos draws.** Opções globais (mediump, RGB565, invalidate) costumam não mudar nada; meça por draw e
-  alivie o shader pesado do próprio jogo. Resolução interna reduzida (ex.: `ZERO_RENDER_SCALE`) foi o maior ganho no Infernax.
-- **Engasgo em Unity:** meça quadro a quadro (`UA_FRAME_LOG` + `tools/device/framesum.py`) antes de culpar o JIT; o amostrador
-  exagera o JIT em paradas globais do GC (`entries/jitwarm-probe-cctor-mono6.md`).
-- **Ports de terceiros podem mexer no sistema** (zram, swappiness, volume, matar pm_finish): leia o launcher antes de rodar
-  (`entries/bender-port-builder.md`). Ideias deles entram com crédito no `STATUS.md` e na entrada.
-- **Orientação do painel em todo port:** RG52 = retrato 720x1280. SDL3 estático, EGL/GBM/DRM próprio e front Vulkan próprio
-  não giram: o launcher precisa detectar retrato e aplicar o giro da rota (Torchlight 1 saiu de pé no RG52, 15/12/2026).
-  Item obrigatório em `entries/pacote-entrega-checklist.md`; detalhes em `entries/rg52mini-sdl3-kmsdrm-rotation.md`.
-- **Calor no RK3562 também:** GPU caindo 900→300 MHz com `min=max` mudando sozinho é o `power_allocator` (trip 75 °C), não daemon.
-  Teto de CPU no launcher (`scaling_max_freq`, restaurado no `trap EXIT`) devolve orçamento à GPU: Death's Door 1608 MHz,
-  Ninja Gaiden CPU 1416 + GPU 700 (`entries/teto-cpu-orcamento-termico.md`).
-- **APK Unity no dtr-loader renderiza na tela cheia:** `Screen.SetResolution` é ignorado; se `DTR_RES` não muda o fps, confira o
-  viewport real e use escala de render (`entries/apk-unity-escala-de-render.md`).
-- **dtr-loader, serviços e libs extras:** sem som com FMOD → módulo `libOpenSLES.so` (`entries/dtr-loader-opensles.md`); lib extra
-  (Wwise) com SIGSEGV em 0 → `load_sles()`/`load_aasset()` antes do `DTR_LOAD_LIBS` (`entries/dtr-lib-nativa-opensl-aasset.md`);
-  splash Crunchyroll/Firebase/Netflix NGP novo → `DTR_NOOP=Classe::metodo:n=V`, sem tocar no APK
-  (`entries/dtr-splash-servico-fmod-init.md`, `entries/unity2021-loader-unity6-gles3.md`, `entries/netflix-ngp-sdk-novo.md`).
-- **Unity 6 "Overflow in memory allocator"** logo após campo String nulo da fake JNI: dê valor aos campos novos de `android/os/Build`
-  (`entries/fakejni-string-nula-overflow.md`).
-- **Switch SDK 19 (Unity 2022) no T2:** paradas em ordem (audren REV15, `hwopus`, MSAA…) em `entries/t2-nvn-sdk19-unity2022.md`;
-  OpenGL NVIDIA no runtime NextOS em `entries/switch-opengl-runtime-nextos.md`.
-- **Select+Start morto:** `guide` duplicado no mapa ou gptokeyb2 ausente; `tools/device/exitwatch.py <pasta> <processo>` lê o evdev.
-- **Windows:** `.sh` gravado pelo Python no Windows sai com CRLF e quebra no console; use `newline="\n"` (`entries/armadilhas-windows-wsl.md`).
+- **Image only from a capture or from the user.** 60 fps, audio and `eglSwapBuffers` do not prove an image: fixed-function GL
+  gave a black screen at 60 fps (`entries/switch-gl-fixed-function.md`). Convert raw captures with `tools/device/raw2png.py`.
+- **SSH test ≠ game launched from the menu.** EmulationStation takes 100–230 MB; at 1 GB the game may only fit if the launcher
+  closes ES and restarts it on exit (`entries/launcher-closes-es.md`). Measure RAM with the game launched the user's way.
+- **GPU memory does not show as anon.** On Mali it appears as `file-rss`; each RenderTexture costs ~173 KB of driver malloc.
+  Measure with `gpu_memory`/`mem_profile` and `tools/gpu/vkmemlog/` before blaming the game heap (`entries/memory-1gb.md`).
+- **The R36S heats up.** It passes 80 °C in ~2 min with a full GPU and the clock guard drops to 400 MHz; compare in the same
+  thermal state and log the temperature (`entries/gpu-per-draw-game-shaders.md`, `entries/find-the-ceiling-and-measure.md`).
+- **GPU cost sits in a few draws.** Global options (mediump, RGB565, invalidate) usually change nothing; measure per draw and
+  lighten the game's heavy shader. A reduced internal render resolution was the largest single gain seen.
+- **Unity stutter:** measure frame by frame (`UA_FRAME_LOG` + `tools/device/framesum.py`) before blaming the JIT; the sampler
+  overstates the JIT during global GC pauses (`entries/jitwarm-probe-cctor-mono6.md`).
+- **Third-party ports may change the system** (zram, swappiness, volume, killing pm_finish): read the launcher before running it
+  (`entries/bender-port-builder.md`). Ideas taken from them are credited in `STATUS.md` and in the entry.
+- **Panel orientation in every port:** RG52 = portrait 720x1280. Static SDL3, custom EGL/GBM/DRM and custom Vulkan front ends
+  do not rotate: the launcher must detect portrait and apply the route's rotation. Mandatory item in
+  `entries/delivery-package-checklist.md`; details in `entries/rg52mini-sdl3-kmsdrm-rotation.md`.
+- **Heat on the RK3562 too:** GPU falling 900→300 MHz with `min=max` changing by itself is the `power_allocator` (75 °C trip),
+  not a daemon. A CPU cap in the launcher (`scaling_max_freq`, restored in `trap EXIT`) gives budget back to the GPU
+  (`entries/cpu-cap-thermal-budget.md`).
+- **Unity APK on dtr-loader renders full screen:** `Screen.SetResolution` is ignored; if `DTR_RES` does not change fps, check
+  the real viewport and use a render scale (`entries/apk-unity-render-scale.md`).
+- **dtr-loader, services and extra libs:** no sound with FMOD → `libOpenSLES.so` module and FMOD constructors
+  (`entries/dtr-fmod-init.md`); an extra lib (Wwise) with SIGSEGV at 0 → `load_sles()`/`load_aasset()` before `DTR_LOAD_LIBS`
+  (`entries/dtr-native-lib-opensl-aasset.md`). Optional middleware (analytics, crash reporters, ads) may be stubbed with
+  `DTR_NOOP=Class::method:n=V`; never code that decides license, account, subscription or purchases.
+- **Unity 6 "Overflow in memory allocator"** right after a null String field from the fake JNI: give values to the new
+  `android/os/Build` fields (`entries/fakejni-null-string-overflow.md`).
+- **Switch SDK 19 (Unity 2022) on T2:** stops in order (audren REV15, `hwopus`, MSAA…) in `entries/t2-nvn-sdk19-unity2022.md`;
+  NVIDIA OpenGL on the NextOS runtime in `entries/switch-opengl-runtime-nextos.md`.
+- **Select+Start dead:** duplicated `guide` in the mapping or gptokeyb2 missing; `tools/device/exitwatch.py <folder> <process>` reads evdev.
+- **Windows:** a `.sh` written by Python on Windows gets CRLF and breaks on the device; use `newline="\n"` (`entries/windows-wsl-pitfalls.md`).
 
-## Referências sob demanda
+## References on demand
 
-- Catálogo: `port-knowledge/PORTS.md`. Engine → rota: `port-knowledge/ROUTES.md`. Consoles: `port-knowledge/DEVICES.md`.
-  Teste remoto (parar ES, captura, volume, injeção): `port-knowledge/TESTE-NO-CONSOLE.md`.
-- Ferramentas prontas (nossas e de terceiros, com créditos): `tools/README.md`; resumo em `entries/ferramentas.md`.
-- Desempenho: [performance.md](references/performance.md) — meça antes de alterar.
-- APK: `<kit>/apkport/AGENTS.md` e `python -m apkport routes --json`.
+- Catalog: `port-knowledge/PORTS.md`. Engine → route: `port-knowledge/ROUTES.md`. Devices: `port-knowledge/DEVICES.md`.
+  Remote testing (stopping ES, capture, volume, input injection): `port-knowledge/DEVICE-TESTING.md`.
+- Ready-made tools (ours and third-party, with credits): `tools/README.md`; summary in `entries/tools.md`.
+- Performance: [performance.md](references/performance.md) — measure before changing.
+- APK: `<kit>/apkport/AGENTS.md` and `python -m apkport routes --json`.
 
-## Invariantes
+## Invariants
 
-- Somente jogo/APK/dados fornecidos pelo usuário; nunca baixar jogo nem distribuir conteúdo dele (inclui assets que vêm em zip de terceiros).
-- Não contornar DRM, licença ou ativação online; respeite bloqueios do plano e registre avisos de proteção.
-- Perfis são padrões; logs do aparelho são evidência. Sem aparelho: declare não testado. Processo vivo não prova imagem.
-- Distribuição ArkOS genérica exige glibc ≤ 2.30; um build que funciona no dArkOS recente não demonstra essa compatibilidade.
-- Cartão exFAT não preserva executabilidade/symlinks; launcher faz chmod e links do port ficam em `/tmp`. Swap em arquivo no exFAT travou o R36S.
-- Não prometa ajuste que o backend não implementa, nem chame redução de CPU de ganho sem conferir frames e correção visual.
-- Código de terceiros: respeite a licença (GPL3 da NextOS, GPL2 do gmloader) e credite o autor em todo pacote que o reaproveite.
+- Only games, APKs and data the user legitimately owns and supplies, as original unmodified copies; never download a game and
+  never distribute any of its content (including assets bundled in third-party zips).
+- Never work around DRM, licensing, subscription/account gates, integrity checks or online activation; respect the blockers of
+  the plan. Modified or repacked copies are refused, not "warned about".
+- Profiles are defaults; device logs are evidence. Without a device: say "not tested". A live process does not prove an image.
+- A generic ArkOS distribution requires glibc ≤ 2.30; a build that works on a recent dArkOS does not prove that compatibility.
+- An exFAT card keeps neither executable bits nor symlinks; the launcher runs chmod and the port's links live in `/tmp`.
+  A swap file on exFAT froze the R36S.
+- Do not promise a tweak the backend does not implement, nor call a CPU reduction a gain without checking frames and visuals.
+- Third-party code: respect its license (GPL-3.0 for NextOS, GPL-2.0 for gmloader) and credit the author in every package that reuses it.

@@ -1,14 +1,14 @@
-# Port PortMaster com gl4es não abre no nosso dArkOS (libgl_dArkOS.txt incompleto)
+# A PortMaster port with gl4es does not open on our dArkOS (incomplete libgl_dArkOS.txt)
 
-**Sintomas:** "Could not open window", `EGL_BAD_DISPLAY`, ou no MonoGame/FNA
-`MonoGame requires either ARB_framebuffer_object or EXT_framebuffer_object` (Stardew Valley, 08/12/2026).
+**Symptoms:** "Could not open window", `EGL_BAD_DISPLAY`, or in MonoGame/FNA
+`MonoGame requires either ARB_framebuffer_object or EXT_framebuffer_object` (Stardew Valley, 2026-12-08).
 
-**Causa:** o `portmaster-e2big.sh` da nossa imagem cria `/opt/system/Tools/PortMaster/libgl_dArkOS.txt` sem
-`LIBGL_ES/LIBGL_GL/LIBGL_FB`. O launcher usa esse arquivo no lugar do `libgl_default.txt`, `LIBGL_ES` fica vazio,
-o bloco `SDL_VIDEO_GL_DRIVER=.../gl4es` não roda e o SDL pega o GL do sistema (sem FBO de desktop).
-Em port armhf, o mesmo script ainda injeta `LIBGL_GLES` de 64 bits (Iconoclasts).
+**Cause:** our image's `portmaster-e2big.sh` creates `/opt/system/Tools/PortMaster/libgl_dArkOS.txt` without
+`LIBGL_ES/LIBGL_GL/LIBGL_FB`. The launcher uses that file instead of `libgl_default.txt`, `LIBGL_ES` stays empty,
+the `SDL_VIDEO_GL_DRIVER=.../gl4es` block does not run and SDL picks the system GL (no desktop FBO).
+On an armhf port, the same script also injects a 64-bit `LIBGL_GLES` (Iconoclasts).
 
-**Correção no launcher** (antes do `if [[ "$LIBGL_ES" != "" ]]`):
+**Fix in the launcher** (before `if [[ "$LIBGL_ES" != "" ]]`):
 
 ```bash
 [ -z "$LIBGL_ES" ] && export LIBGL_ES=2
@@ -16,5 +16,5 @@ Em port armhf, o mesmo script ainda injeta `LIBGL_GLES` de 64 bits (Iconoclasts)
 [ -z "$LIBGL_FB" ] && export LIBGL_FB=4
 ```
 
-**Correção no sistema (não feita, falta autorização):** `libgl_dArkOS.txt` começar com `source libgl_default.txt`;
-pular `LIBGL_GLES` quando `PORT_32BIT=Y`.
+**Fix in the system (not done, pending authorization):** make `libgl_dArkOS.txt` start with `source libgl_default.txt`;
+skip `LIBGL_GLES` when `PORT_32BIT=Y`.

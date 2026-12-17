@@ -10,10 +10,10 @@ export TERM=linux
 printf "\033c\e[?25l" > /dev/tty1
 CF=/usr/share/consolefonts
 SCRW=$(cut -d, -f1 /sys/class/graphics/fb0/virtual_size 2>/dev/null)
-if [ "${SCRW:-0}" -ge 800 ]; then   # RG43H e telas maiores
+if [ "${SCRW:-0}" -ge 800 ]; then   # RG43H and larger screens
   FONT=$CF/Lat7-TerminusBold22x11.psf.gz; QRFONT=$CF/Lat7-Terminus12x6.psf.gz; QRW=2
   EXITFONT=$CF/Lat7-Terminus20x10.psf.gz; height=20; width=60
-else                                 # 640x480 (R36S e afins)
+else                                 # 640x480 (R36S and similar)
   FONT=$CF/Lat7-Terminus16.psf.gz; QRFONT=$CF/Lat7-VGA8.psf.gz; QRW=1
   EXITFONT=$CF/Lat7-Terminus16.psf.gz; height=15; width=55
 fi

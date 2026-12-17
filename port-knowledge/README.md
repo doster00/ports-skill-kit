@@ -1,12 +1,12 @@
-# Base compartilhada de ports
+# Shared ports knowledge base
 
-Consulte o [índice](INDEX.md) por sintoma, backend ou aparelho. Documentos fixos: [PORTS.md](PORTS.md) (catálogo — atualize a linha do port ao fim de cada trabalho), [ROUTES.md](ROUTES.md), [DEVICES.md](DEVICES.md), [TESTE-NO-CONSOLE.md](TESTE-NO-CONSOLE.md). Esta pasta fica no workspace comum, fora dos projetos individuais. Cada entrada precisa fazer sentido por si só se o port de origem estiver offline.
+Start from the [index](INDEX.md) by symptom, backend or device. Fixed documents: [PORTS.md](PORTS.md) (catalog; update the port's line at the end of each piece of work), [ROUTES.md](ROUTES.md), [DEVICES.md](DEVICES.md), [DEVICE-TESTING.md](DEVICE-TESTING.md). This folder lives in the common workspace, outside the individual projects. Each entry must make sense on its own even if the originating port is offline.
 
-Ao encerrar um experimento, atualize o estado e a evidência no projeto. Publique na base se descobriu uma assinatura de erro, um teste discriminante, uma limitação de compatibilidade ou uma correção que pode se aplicar a outro port. Um teste negativo bem documentado também conta. Rotule hipóteses como tal e mantenha-as no projeto até ter evidência útil para compartilhar.
+When you finish an experiment, update the state and evidence in the project. Publish to the base if you found an error signature, a discriminating test, a compatibility limit or a fix that may apply to another port. A well-documented negative result also counts. Label hypotheses as such and keep them in the project until you have useful evidence to share.
 
-1. Busque entradas que tratam do mesmo sintoma ou mecanismo. Atualize a mais adequada quando houver sobreposição.
-2. Use [ENTRY.template.md](ENTRY.template.md) para um caso novo. Registre evidência verificável, escopo e limitações. O que foi medido em uma combinação de driver e hardware pode mudar em outra.
-3. Atualize `INDEX.md` com uma linha e coloque o caminho da entrada no experimento de origem. Use termos que vão aparecer na próxima busca, como módulo, engine, erro e sintoma.
-4. Mantenha logs brutos e dados do jogo no projeto. Use referência local ou pública à evidência, sem credenciais, IPs privados ou assets nos documentos compartilhados. Se a base for mantida por mais de uma pessoa ou computador, versione esta pasta num repositório comum e sincronize por Git.
+1. Look for entries covering the same symptom or mechanism. Update the best match when they overlap.
+2. Use [ENTRY.template.md](ENTRY.template.md) for a new case. Record verifiable evidence, scope and limitations. What was measured on one driver and hardware combination may change on another.
+3. Update `INDEX.md` with one line and put the entry's path in the originating experiment. Use terms that will show up in the next search, such as module, engine, error and symptom.
+4. Keep raw logs and game data in the project. Reference the evidence locally or publicly, without credentials, private IPs or assets in the shared documents. If the base is maintained by more than one person or computer, keep this folder under version control in a common repository and sync through Git.
 
-Uma descoberta comprovada vira referência. Quando o mesmo procedimento começa a se repetir entre ports, extraia-o para uma ferramenta comum. Atualize a skill só quando a descoberta muda a maneira de decidir ou de testar.
+A proven finding becomes a reference. When the same procedure starts repeating across ports, extract it into a common tool. Update the skill only when the finding changes how to decide or how to test.

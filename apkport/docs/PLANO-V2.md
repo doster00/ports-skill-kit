@@ -1,86 +1,88 @@
-# apkport v2: do APK ao port testado
+# apkport v2: from APK to tested port
 
-Objetivo: `apkport auto <jogo.apk> --device <ssh>` lê o APK, escolhe o backend, gera o port, instala
-no console, abre, lê o resultado, aplica as correções conhecidas e tenta de novo. No fim entrega um
-relatório: "rodou com estes ajustes" ou "parou aqui, com este log, e isto é novo".
+Goal: `apkport auto <game.apk> --device <ssh>` reads the APK, picks the backend, generates the port,
+installs it on the console, opens it, reads the result, applies the known fixes and tries again. At the end
+it delivers a report: "ran with these settings" or "stopped here, with this log, and this is new".
 
-Não é um port automático garantido. É a tentativa e erro automatizada, com um catálogo de
-correções que cresce a cada jogo.
+It is not a guaranteed automatic port. It is automated trial and error, with a catalog of fixes that grows
+with every game.
 
-## De onde vem cada peça
+## Where each piece comes from
 
-| Peça | Hoje | No v2 |
+| Piece | Today | In v2 |
 |---|---|---|
-| Inventário do APK | apkport `analyze` + portgen `inspect` (bloqueios, assinaturas no dex, Burst, OBB) | um só, com as famílias de runtime do NextOS |
-| Unity IL2CPP 2022+ | portgen, molde `unity6-gles3` (testado no RG52) | backend `portgen-unity` |
-| Unity IL2CPP até 2021 | portgen, `dtr-loader` (experimental) | backend `portgen-unity`, depois do pmunity |
-| Unity Mono / APK em geral | pmunity rota D (`pmunity apk`, armhf/arm64, Mono→IL2CPP) | backend `pmunity-apk` |
-| GameMaker VM | portgen, molde `gamemaker` (gmloader-next) | backend `portgen-gamemaker` |
-| Godot, LÖVE | apkport, runtimes do PortMaster | sem mudança |
-| Launcher, ini, sonda, `gamedata/`, validate, pack | apkport | sem mudança, com a identidade do APK por conteúdo |
-| Diagnóstico de log | apkport `doctor` | vira catálogo `data/fixes.json` |
-| Ciclo no aparelho | não existe | `deploy`, `run`, `auto` |
+| APK inventory | apkport `analyze` + portgen `inspect` (blockers, dex signatures, Burst, OBB) | one, with the NextOS runtime families |
+| Unity IL2CPP 2022+ | portgen, `unity6-gles3` template (tested on the RG52) | `portgen-unity` backend |
+| Unity IL2CPP up to 2021 | portgen, `dtr-loader` (experimental) | `portgen-unity` backend, after pmunity |
+| Unity Mono / APK in general | pmunity route D (`pmunity apk`, armhf/arm64, Mono->IL2CPP) | `pmunity-apk` backend |
+| GameMaker VM | portgen, `gamemaker` template (gmloader-next) | `portgen-gamemaker` backend |
+| Godot, LOVE | apkport, PortMaster runtimes | unchanged |
+| Launcher, ini, probe, `gamedata/`, validate, pack | apkport | unchanged, with APK identity by content |
+| Log diagnosis | apkport `doctor` | becomes the `data/fixes.json` catalog |
+| On-device cycle | does not exist | `deploy`, `run`, `auto` |
 
-## Rotas e backends, em ordem de tentativa
+## Routes and backends, in order of attempt
 
-| Inventário | 1ª tentativa | depois |
+| Inventory | 1st attempt | then |
 |---|---|---|
-| Unity IL2CPP ≥ 2022, arm64 | portgen `unity6-gles3` | pmunity apk arm64 |
-| Unity IL2CPP ≤ 2021, arm64 | pmunity apk arm64 | portgen `dtr-loader` |
-| Unity Mono (armeabi-v7a) | pmunity apk armhf (precisa de userland armhf) | pmunity `--il2cpp` (arm64) |
-| GameMaker VM | portgen gamemaker | — |
-| GameMaker YYC | bloqueado (sem bytecode) | — |
-| Godot / LÖVE | runtime do PortMaster | — |
-| Mono Android (Xamarin/MonoGame), Ren'Py, Haxe/Lime, Cocos2d-x, nativo | sem backend automático: o relatório diz que precisa de loader próprio e aponta referência (port NextOS do mesmo jogo ou da mesma engine, se houver) | — |
-| libGDX, Flutter, HTML5, só Java | sem rota | — |
+| Unity IL2CPP >= 2022, arm64 | portgen `unity6-gles3` | pmunity apk arm64 |
+| Unity IL2CPP <= 2021, arm64 | pmunity apk arm64 | portgen `dtr-loader` |
+| Unity Mono (armeabi-v7a) | pmunity apk armhf (needs an armhf userland) | pmunity `--il2cpp` (arm64) |
+| GameMaker VM | portgen gamemaker | n/a |
+| GameMaker YYC | blocked (no bytecode) | n/a |
+| Godot / LOVE | PortMaster runtime | n/a |
+| Mono Android (Xamarin/MonoGame), Ren'Py, Haxe/Lime, Cocos2d-x, native | no automatic backend: the report says it needs its own loader and points to a reference (the NextOS port of the same game or engine, if there is one) | n/a |
+| libGDX, Flutter, HTML5, Java only | no route | n/a |
+| Any protected or modified APK (PairIP, repack markers, subscription/account gate) | stops: no backend is tried | n/a |
 
-## O ciclo no aparelho (`auto`)
+## The on-device cycle (`auto`)
 
-1. `deploy`: copia o port para `ports/` e o APK para `gamedata/` por SSH. Não grava nada fora da pasta
-   do port.
-2. `run`: abre pelo launcher com tempo limite, e enquanto roda colhe `log.txt`, memória, se o processo
-   segue vivo e uma captura de tela.
-3. Classifica a tentativa em níveis:
-   - `nao-abriu`: o processo morreu antes de criar a janela.
-   - `sem-imagem`: o processo está vivo, mas a captura sai preta.
-   - `imagem`: a captura mostra algo.
-   - `menu` e `jogavel`: só você confirma.
+1. `deploy`: copies the port to `ports/` and the APK to `gamedata/` over SSH. Writes nothing outside the
+   port folder.
+2. `run`: opens through the launcher with a time limit, and while it runs collects `log.txt`, memory, whether
+   the process is still alive and a screenshot.
+3. Classifies the attempt into levels (the level names are machine values and stay in Portuguese):
+   - `nao-abriu` (did not open): the process died before creating the window.
+   - `sem-imagem` (no image): the process is alive, but the capture is black.
+   - `imagem` (image): the capture shows something.
+   - `menu` and `jogavel` (playable): only you confirm these.
 
-   Processo vivo ou áudio tocando não conta como imagem.
-4. `doctor` procura no log as assinaturas de `fixes.json`. Se uma bater, aplica o ajuste e volta ao
-   passo 2. Se nenhuma bater, passa ao próximo backend. Se não houver próximo, para e relata.
-5. Cada tentativa fica registrada em `PORT_PLAN.json` (backend, ajustes, nível, trecho do log).
+   A live process or playing audio does not count as an image.
+4. `doctor` looks in the log for the `fixes.json` signatures. If one matches, it applies the setting and goes
+   back to step 2. If none match, it moves to the next backend. If there is no next one, it stops and reports.
+5. Each attempt is recorded in `PORT_PLAN.json` (backend, settings, level, log excerpt).
 
-## Catálogos
+## Catalogs
 
-- `data/fixes.json`: assinatura → ajuste, com o port que provou a correção. A semente sai dos ports já
-  feitos: `--noop` em serviço do Google Play que lança exceção a cada quadro, `bool-safe`,
-  `lowmem` + zram, `swap-ab`, Mali do firmware, rotação, libs do sistema, `getBytes` do PlayerPrefs...
-- `data/references.json`: jogos já portados (os nossos, os do NextOS e os do pmunity `games.md`), com
-  engine, versão e ajustes. Serve para "a mesma versão do Unity já rodou com X".
+- `data/fixes.json`: signature -> setting, with the port that proved the fix. The seed comes from ports
+  already done: `--noop` on a Google Play service that throws an exception every frame, `bool-safe`,
+  `lowmem` + zram, `swap-ab`, firmware Mali, rotation, system libs, PlayerPrefs `getBytes`...
+- `data/references.json`: games already ported (ours, NextOS's and the pmunity `games.md`), with engine,
+  version and settings. It serves for "the same Unity version already ran with X".
 
-## O que aprendemos com o NextOS
+## What we learned from NextOS
 
-- Identificar o APK pelo conteúdo (pacote, versão, hash das libs principais), não pelo nome do
-  arquivo.
-- Separar níveis de evidência: compilou, abriu, imagem, menu, jogável. Só declarar o que foi visto.
-- Decidir pelo que foi medido no aparelho (SoC, GLES, armhf, RAM), não pelo nome do modelo.
-- Auditar todo ELF do pacote (glibc ≤ 2.30, `PT_INTERP`, ABI) antes de entregar. O apkport já faz isso.
-- Universal quer dizer uma arquitetura comum. O que é específico de um jogo continua no adaptador
-  daquele jogo, e é desligado por padrão.
+- Identify the APK by content (package, version, hash of the main libs), not by file name.
+- Separate evidence levels: built, opened, image, menu, playable. Only claim what was seen.
+- Decide by what was measured on the device (SoC, GLES, armhf, RAM), not by the model name.
+- Audit every ELF in the package (glibc <= 2.30, `PT_INTERP`, ABI) before delivering. apkport already does this.
+- Universal means one common architecture. What is specific to a game stays in that game's adapter, and is
+  off by default.
 
-## Fases
+## Phases
 
-1. **Fusão**: inventário único e backends `portgen-unity` e `portgen-gamemaker` dentro do apkport.
-   O portgen continua funcionando sozinho até o v2 estar testado.
-2. **Ciclo SSH**: `deploy`, `run` e os níveis.
-3. **Catálogos**: `fixes.json` e `references.json`, e o `doctor` aplicando correções.
-4. **pmunity**: backend `pmunity-apk` (rota D), chamando o pmunity do usuário.
-5. **Teste real** com um jogo já portado à mão, para comparar com o resultado conhecido.
+1. **Merge**: one inventory and the `portgen-unity` and `portgen-gamemaker` backends inside apkport.
+   portgen keeps working on its own until v2 is tested.
+2. **SSH cycle**: `deploy`, `run` and the levels.
+3. **Catalogs**: `fixes.json` and `references.json`, and `doctor` applying fixes.
+4. **pmunity**: the `pmunity-apk` backend (route D), calling the user's pmunity.
+5. **Real test** with a game already ported by hand, to compare with the known result.
 
-## Limites
+## Limits
 
-- Nada de jogo vai para o git ou para o zip (APK, OBB, `libil2cpp.so`, `game.droid`...).
-- PairIP e licença do Google Play aparecem como aviso. A ferramenta não contorna nenhum dos dois.
-- Correções específicas de um jogo (patch de assembly, Cecil, shader) não viram regra automática.
-  Elas entram em `references.json` como referência para um humano.
+- No game goes into git or into the zip (APK, OBB, `libil2cpp.so`, `game.droid`...).
+- PairIP, repack markers, subscription/account gates and Play license checks that block the game stop the route: the tool does not
+  work around any of them, and `auto` tries no backend for such an APK. The remedy is an unprotected,
+  unmodified build from the publisher.
+- Game-specific fixes (assembly patch, Cecil, shader) do not become automatic rules. They go into
+  `references.json` as a reference for a human.

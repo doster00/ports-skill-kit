@@ -1,25 +1,25 @@
-# Switch NVN no R36S: runtime NVN→GLES (NextOS) × DroidPlay NVN→Vulkan
+# Switch NVN on the R36S: NVN→GLES runtime (NextOS) vs DroidPlay NVN→Vulkan
 
-Escopo: jogos de Switch com NVN (Unity, engines próprias) no R36S/RK3326 (Mali-G31, 1 GB). Medido/lido em 07/12/2026.
+Scope: Switch games with NVN (Unity, custom engines) on the R36S/RK3326 (Mali-G31, 1 GB). Measured/read on 2026-12-07.
 
-## Caso Infernax (mesmo jogo, mesma base Switch v0)
-| | Nosso (`<ports>/infernax`) | Pacote de terceiros (`Downloads/INFERNAX.zip`, "Port v2", revisão de 06/12/2026) |
+## Infernax case (same game, same Switch v0 base)
+| | Ours (`<ports>/infernax`) | Third-party package ("Port v2", revision of 2026-12-06) |
 |---|---|---|
-| Runtime | DroidPlay NVN→**Vulkan** (libmali r13, Vulkan 1.0) | `infernax-nx`: NVN→**GLES 3.2** (EGL/libGLESv2, glibc ≥ 2.27, sem Vulkan) |
-| Resolução interna | URP `m_RenderScale=0.75` de 1080p = 1440x810 | `ZERO_RENDER_SCALE=4`: alvos a 1/4 → **480x270** (resolução nativa do pixel art), shaders corrigidos (`gl_FragCoord * zero_render_scale_xy`, `TextureSizeUnscale`) |
-| Shaders | traduzidos para SPIR-V em tempo de carga | 494 GLSL ES pré-traduzidos e otimizados embutidos (`IX_SHADER_OPT`, `IX_SHADER_CACHE`) |
-| Específico do jogo | nada | `IX_SPRITE_BATCH` (junta sprites), ASTC tratado (`IX_ASTC_*`), cache de VBO estável, estado GL rastreado sem `glGet`, GL em thread própria com quadro assíncrono, descarte de depth ao sair de cada passe |
-| Clocks | governor do sistema (GPU 400–520 ondemand, DDR 528 ondemand) | `port_clocks.py`: **GPU 520 MHz e DDR 666 MHz fixos**, CPU performance, recuo térmico a 82 °C (DDR 84 °C), volta abaixo de 78 °C após 45 s |
-| Memória | zram do firmware (511 MB) chegou a 485 MB | `memory-reserve.sh`: page-cluster 0, swappiness 100, min_free 16 MB, zram extra por `hot_add` até ~1 GB lógico, restaura tudo |
-| Resultado declarado | R36S ~15–16 q/s em menus/abertura | 56,2 q/s médios em partida **no R36 Max 720x720**; R36S 640x480 "pendente de prueba física" (ainda não medido por nós) |
+| Runtime | DroidPlay NVN→**Vulkan** (libmali r13, Vulkan 1.0) | `infernax-nx`: NVN→**GLES 3.2** (EGL/libGLESv2, glibc ≥ 2.27, no Vulkan) |
+| Internal resolution | URP `m_RenderScale=0.75` of 1080p = 1440x810 | `ZERO_RENDER_SCALE=4`: targets at 1/4 → **480x270** (native pixel-art resolution), shaders fixed (`gl_FragCoord * zero_render_scale_xy`, `TextureSizeUnscale`) |
+| Shaders | translated to SPIR-V at load time | 494 pre-translated, optimized GLSL ES embedded (`IX_SHADER_OPT`, `IX_SHADER_CACHE`) |
+| Game-specific | nothing | `IX_SPRITE_BATCH` (merges sprites), ASTC handled (`IX_ASTC_*`), stable VBO cache, GL state tracked without `glGet`, GL on its own thread with asynchronous frame, depth discard on leaving each pass |
+| Clocks | system governor (GPU 400–520 ondemand, DDR 528 ondemand) | `port_clocks.py`: **GPU 520 MHz and DDR 666 MHz fixed**, CPU performance, thermal backoff at 82 °C (DDR 84 °C), resumes below 78 °C after 45 s |
+| Memory | firmware zram (511 MB) reached 485 MB | `memory-reserve.sh`: page-cluster 0, swappiness 100, min_free 16 MB, extra zram via `hot_add` up to ~1 GB logical, restores everything |
+| Stated result | R36S ~15–16 fps in menus/startup | 56.2 fps average in a match **on the R36 Max 720x720**; R36S 640x480 "pending physical test" (not yet measured by us) |
 
-Ordem provável do ganho: (1) 9× menos pixels (480x270 contra 1440x810), (2) GLES maduro no Mali-G31 contra Vulkan da libmali r13 +
-a camada de replay do DroidPlay (descritores, pipelines, cópias), (3) otimizações de draw específicas do jogo, (4) GPU/DDR fixos.
+Likely order of the gain: (1) 9x fewer pixels (480x270 vs 1440x810), (2) mature GLES on the Mali-G31 vs Vulkan from libmali r13 +
+the DroidPlay replay layer (descriptors, pipelines, copies), (3) game-specific draw optimizations, (4) fixed GPU/DDR.
 
-## O que aplicar em outros ports
-- **Resolução interna = resolução nativa do conteúdo**; em pixel art, 1/4 de 1080p não perde nada.
-- `port_clocks.py` (GPU 520, DDR 666, guarda térmica) e `memory-reserve.sh` são genéricos (zip do Infernax; ver também
-  [adaptadores-nextos-licoes.md](adaptadores-nextos-licoes.md)). Script nosso equivalente: `<ports>/torchlight2/scripts/r36s-clocks.sh`.
-- Para NVN no R36S, a rota NVN→GLES ([switch-recomp-nativo-portlandia.md](switch-recomp-nativo-portlandia.md)) tende a render muito
-  mais que DroidPlay/Vulkan; DroidPlay fica para o RG43H (Mali-G52) ou quando não houver runtime GLES.
-- Pacote de terceiros traz dados do jogo preparados: só estudo, nunca redistribuir.
+## What to apply to other ports
+- **Internal resolution = native resolution of the content**; for pixel art, 1/4 of 1080p loses nothing.
+- `port_clocks.py` (GPU 520, DDR 666, thermal guard) and `memory-reserve.sh` are generic (Infernax zip; see also
+  [nextos-adapters-lessons.md](nextos-adapters-lessons.md)). Our equivalent script: `<ports>/torchlight2/scripts/r36s-clocks.sh`.
+- For NVN on the R36S, the NVN→GLES route ([switch-native-recomp-portlandia.md](switch-native-recomp-portlandia.md)) tends to render much
+  more than DroidPlay/Vulkan; DroidPlay stays for the RG43H (Mali-G52) or when there is no GLES runtime.
+- The third-party package ships prepared game data: study only, never redistribute.

@@ -1,26 +1,26 @@
-/* apkport_cfg.h - le a configuracao que o launcher exporta (conf/apkport.ini -> APKPORT_*)
- * e oferece um hook de glTexImage2D que reduz texturas nao comprimidas.
- * Para loaders .so (rota so_loader). Um unico cabecalho, C99, sem dependencias.
+/* apkport_cfg.h - reads the configuration the launcher exports (conf/apkport.ini -> APKPORT_*)
+ * and provides a glTexImage2D hook that downscales uncompressed textures.
+ * For .so loaders (so_loader route). A single header, C99, no dependencies.
  *
- *   #define APKPORT_CFG_IMPL   em UM arquivo .c antes do include.
+ *   #define APKPORT_CFG_IMPL   in ONE .c file before the include.
  *
- *   apkport_cfg c; apkport_cfg_load(&c);          // no inicio do main()
- *   criar o surface EGL / FBO com c.render_w x c.render_h e escalar para c.panel_w x c.panel_h
- *   na tabela de imports:  {"glTexImage2D", (uintptr_t)apkport_glTexImage2D}
- *   e antes do primeiro frame: apkport_tex_init(glTexImage2D_real, c.texture_scale);
+ *   apkport_cfg c; apkport_cfg_load(&c);          // at the start of main()
+ *   create the EGL surface / FBO with c.render_w x c.render_h and scale to c.panel_w x c.panel_h
+ *   in the import table:  {"glTexImage2D", (uintptr_t)apkport_glTexImage2D}
+ *   and before the first frame: apkport_tex_init(glTexImage2D_real, c.texture_scale);
  */
 #ifndef APKPORT_CFG_H
 #define APKPORT_CFG_H
 #include <stdint.h>
 
 typedef struct {
-    int panel_w, panel_h;     /* painel logico (ja em paisagem) */
-    int render_w, render_h;   /* tamanho interno pedido */
+    int panel_w, panel_h;     /* logical panel (already landscape) */
+    int render_w, render_h;   /* requested internal size */
     float render_scale;
-    int fps;                  /* 0 = o do jogo */
+    int fps;                  /* 0 = the game's own */
     int quality;              /* 0 low, 1 medium, 2 high */
-    int texture_scale;        /* 1, 2 ou 4: divisor do lado das texturas */
-    int rotated;              /* 1 = painel fisico vertical */
+    int texture_scale;        /* 1, 2 or 4: divisor of the texture side */
+    int rotated;              /* 1 = portrait physical panel */
     char soc[32];
 } apkport_cfg;
 
@@ -31,7 +31,7 @@ typedef void (*apkport_teximage2d_fn)(unsigned target, int level, int internalfo
 void apkport_tex_init(apkport_teximage2d_fn real, int divisor);
 void apkport_glTexImage2D(unsigned target, int level, int internalformat, int width, int height,
                           int border, unsigned format, unsigned type, const void *pixels);
-/* media de blocos d x d; devolve buffer novo (free) ou NULL se nao couber reduzir */
+/* average of d x d blocks; returns a new buffer (free) or NULL if it cannot be reduced */
 uint8_t *apkport_downscale(const uint8_t *src, int w, int h, int channels, int d, int *ow, int *oh);
 
 #ifdef APKPORT_CFG_IMPL
@@ -53,7 +53,7 @@ void apkport_cfg_load(apkport_cfg *c) {
     c->texture_scale = apkport__envi("APKPORT_TEXTURE_SCALE", 1);
     if (c->texture_scale != 2 && c->texture_scale != 4) c->texture_scale = 1;
     c->rotated = apkport__envi("APKPORT_ROTATED", 0);
-    strncpy(c->soc, s ? s : "desconhecido", sizeof c->soc - 1);
+    strncpy(c->soc, s ? s : "unknown", sizeof c->soc - 1);
 }
 
 uint8_t *apkport_downscale(const uint8_t *src, int w, int h, int ch, int d, int *ow, int *oh) {
@@ -80,12 +80,12 @@ static int apkport__div = 1;
 
 void apkport_tex_init(apkport_teximage2d_fn real, int divisor) { apkport__real = real; apkport__div = divisor; }
 
-/* Reduz so: GL_TEXTURE_2D (0x0DE1), GL_UNSIGNED_BYTE (0x1401), RGBA/RGB/LUMINANCE/ALPHA, nivel 0,
- * lado >= 64 e divisivel. Todo o resto passa intacto (ETC2/ASTC comprimidas, niveis > 0, cubemaps).
- * LIMITES que o adapter do jogo precisa tratar:
- *  - jogo que envia a cadeia de mipmaps a mao (niveis 1..n) fica com textura incompleta;
- *  - jogo que atualiza a textura com glTexSubImage2D (atlas de fonte, video) usa as coordenadas antigas.
- * Nesses casos exporte APKPORT_TEX_NO_DOWNSCALE=1 para o jogo, ou trate esses dois imports tambem. */
+/* Downscales only: GL_TEXTURE_2D (0x0DE1), GL_UNSIGNED_BYTE (0x1401), RGBA/RGB/LUMINANCE/ALPHA, level 0,
+ * side >= 64 and divisible. Everything else passes through untouched (compressed ETC2/ASTC, levels > 0, cubemaps).
+ * LIMITS the game adapter has to handle:
+ *  - a game that uploads the mipmap chain by hand (levels 1..n) ends up with an incomplete texture;
+ *  - a game that updates the texture with glTexSubImage2D (font atlas, video) uses the old coordinates.
+ * In those cases export APKPORT_TEX_NO_DOWNSCALE=1 for the game, or handle those two imports too. */
 void apkport_glTexImage2D(unsigned target, int level, int internalformat, int width, int height,
                           int border, unsigned format, unsigned type, const void *pixels) {
     int ch = format == 0x1908 ? 4 : format == 0x1907 ? 3 : (format == 0x1909 || format == 0x1906) ? 1 : 0;

@@ -1,52 +1,52 @@
-# Vulkan no Mali-G31: o que o driver não tem e armadilhas que derrubam o aparelho
+# Vulkan on the Mali-G31: what the driver lacks and traps that take the device down
 
-- **Escopo:** medido pela NextOS num TV box Amlogic S4 (Mali-G31 MP1, driver proprietário r37p0, Vulkan 1.2.200),
-  ports de Xbox 360, Switch e Android. No nosso R36S (G31 MP2, dArkOS) o `vulkaninfo` dá Vulkan 1.0.108, outra versão
-  de driver. Confira cada item com uma sonda antes de usar.
-- **Ausentes no S4:** `VK_EXT_descriptor_indexing` (portanto sem bindless), `VK_KHR_push_descriptor`,
-  `VK_KHR_display_swapchain`, `shaderInt64`, texturas BC/DXT (converter na CPU), `multiDrawIndirect`, `dualSrcBlend`,
-  `depthClamp`. No máximo 4 conjuntos de descritores ligados. **Presentes:** ETC2/ASTC, geometry/tessellation, RGBA16F
-  com blend, timeline semaphore, sync2, buffer_device_address, dma_buf. Nomes de extensão encontrados dentro do binário
-  do driver enganam: só vale a sonda em execução. Confira também os SPIR-V do próprio jogo (no Sonic, a afirmação
-  "descriptor_indexing é opcional" estava errada).
-- **Apresentação:** o WSI do driver lista a tela mas não cria a superfície. O caminho que funcionou: buffer no heap
-  gráfico (`/dev/dma_heap/heap-gfx`), `drmPrimeFDToHandle` + `AddFB2`, importar no Vulkan como dma-buf linear e mostrar
-  com `drmModeSetPlane` (60 fps, troca de ~12,6 ms). O nosso equivalente no dArkOS: `vulkan-wsi-dsi.md`.
-- **Armadilhas graves (deles):**
-  - Exportar por PRIME um buffer "dumb" do DRM causa pânico de kernel ao liberar, e o cartão precisa de reparo. Rode
-    `sync` antes de testar vídeo.
-  - Ler memória de GPU de outro processo, em região já desmapeada, derrubou o aparelho e corrompeu o cartão.
-  - Ler a pasta de depuração do driver inteira trava a leitura: leia só os arquivos pelo nome.
-- **Desempenho:**
-  - "JIT alloc softjob failed" e a GPU se perde na carga: o driver reserva 1 GB de zona JIT e cada passe em voo pega
-    ~48 MB. Um preload que pede 4 GB levou de 15 → 18 fps (Ender Lilies). Sem isso: enviar e esperar a cada poucos passes.
-  - Anel de comandos em memória sem cache de CPU, com cópia de volta de ~10 MB por quadro: buffers-sombra persistentes,
+- **Scope:** measured by NextOS on an Amlogic S4 TV box (Mali-G31 MP1, proprietary driver r37p0, Vulkan 1.2.200),
+  Xbox 360, Switch and Android ports. On our R36S (G31 MP2, dArkOS) `vulkaninfo` gives Vulkan 1.0.108, another driver
+  version. Check each item with a probe before using it.
+- **Absent on the S4:** `VK_EXT_descriptor_indexing` (so no bindless), `VK_KHR_push_descriptor`,
+  `VK_KHR_display_swapchain`, `shaderInt64`, BC/DXT textures (convert on the CPU), `multiDrawIndirect`, `dualSrcBlend`,
+  `depthClamp`. At most 4 bound descriptor sets. **Present:** ETC2/ASTC, geometry/tessellation, RGBA16F
+  with blend, timeline semaphore, sync2, buffer_device_address, dma_buf. Extension names found inside the driver
+  binary mislead: only a runtime probe counts. Also check the game's own SPIR-V (in Sonic, the claim
+  "descriptor_indexing is optional" was wrong).
+- **Presentation:** the driver's WSI lists the screen but does not create the surface. The path that worked: buffer in the graphics
+  heap (`/dev/dma_heap/heap-gfx`), `drmPrimeFDToHandle` + `AddFB2`, import into Vulkan as a linear dma-buf and show
+  with `drmModeSetPlane` (60 fps, swap of ~12.6 ms). Our dArkOS equivalent: `vulkan-wsi-dsi.md`.
+- **Serious traps (theirs):**
+  - PRIME-exporting a DRM "dumb" buffer causes a kernel panic on release, and the card needs repair. Run
+    `sync` before testing video.
+  - Reading GPU memory of another process, in an already unmapped region, took the device down and corrupted the card.
+  - Reading the driver's whole debug folder hangs the read: read only the files by name.
+- **Performance:**
+  - "JIT alloc softjob failed" and the GPU is lost on load: the driver reserves a 1 GB JIT zone and each in-flight pass takes
+    ~48 MB. A preload asking for 4 GB went from 15 → 18 fps (Ender Lilies). Without it: submit and wait every few passes.
+  - Command ring in memory without CPU cache, with a copy back of ~10 MB per frame: persistent shadow buffers,
     18 → 36 fps.
-  - Conjuntos de descritores por material persistentes (eram refeitos todo quadro): render de 42 → 25 ms.
-  - Meia precisão piorou 842 de 1.096 shaders. Reduzir registradores pelo `malioc` não rendeu.
-- **Imagem:**
-  - Amostragem de textura dentro de `if` deu tela preta no pós-processo (RDR Android).
-  - O DXC renumera as locations ao tirar saídas do vertex shader: fixe com `[[vk::location(N)]]`.
-  - Atributo inteiro lido como float explode os quads.
-  - Profundidade menor que a cor faz a GPU falhar na leitura: limite framebuffer e recorte ao menor anexo.
-  - Reserve a arena do console antes de subir o Vulkan.
-- **Limites:** é outra versão de driver e outra placa. O nosso RDR no G52 parou em `descriptorIndexing=false`
-  (`vulkan-descriptor-indexing.md`). No S4, o RDR que rodou é a versão Android, com 40 ms de espera pela GPU.
-- **Fonte:** `../ref/nextos-guia-xbox.md` cap. 1.5 (Vulkan), 7.3, 7.4, 7.5, 7.6, 7.7, 8.6.
+  - Persistent per-material descriptor sets (they were rebuilt every frame): render 42 → 25 ms.
+  - Half precision made 842 of 1,096 shaders worse. Reducing registers via `malioc` did not pay off.
+- **Image:**
+  - Texture sampling inside an `if` gave a black screen in post-processing (RDR Android).
+  - DXC renumbers locations when removing vertex shader outputs: pin with `[[vk::location(N)]]`.
+  - An integer attribute read as float blows up the quads.
+  - Depth smaller than color makes the GPU fail on the read: limit the framebuffer and the crop to the smallest attachment.
+  - Reserve the console arena before bringing Vulkan up.
+- **Limits:** it is another driver version and another board. Our RDR on the G52 stopped at `descriptorIndexing=false`
+  (`vulkan-descriptor-indexing.md`). On the S4, the RDR that ran is the Android version, with 40 ms of GPU wait.
+- **Source:** `../ref/nextos-guia-xbox.md` ch. 1.5 (Vulkan), 7.3, 7.4, 7.5, 7.6, 7.7, 8.6.
 
-## No nosso R36S (dArkOS trixie, kernel 4.4, medido em 01/12/2026)
+## On our R36S (dArkOS trixie, kernel 4.4, measured 2026-12-01)
 
-- **libmali do sistema** (`libmali-bifrost-g31-rxp0-gbm`, driver r13): Vulkan **1.0.108**, **nenhuma extensão de WSI** (nem
-  `VK_KHR_surface`, nem `VK_KHR_display`), sem timestamps (`timestampValidBits=0`), sem BC, só SPIR-V 1.0. Funciona assim mesmo:
-  SPIR-V 1.3 rebaixado para 1.0 (trocar a versão, declarar `SPV_KHR_storage_buffer_storage_class`/`SPV_KHR_shader_draw_parameters`,
-  tirar capabilities GroupNonUniform* sem uso) e apresentação por leitura do quadro para dumb buffer do KMS com page flip.
-  Implementação: Animal Well, `src/dmlinux/spv10.c`, `tools/spv10.py`, `front_linux.c` (caminho DRM).
-- **malisx2** (github.com/bmdhacks/malisx2, MIT; driver Vulkan sobre o kbase da Arm, compilador do Mesa, sem libmali): a release
-  0.6.1 aarch64 roda no G31 do R36S sem instalar nada (`VK_ICD_FILENAMES` apontando para o json dele). Dá Vulkan **1.1.368**,
-  `VK_KHR_display` + swapchain, **timestamps de 64 bits** (perfil por passe passa a funcionar) e BC. Aviso no log: kbase sem sync files.
-  **Não acelerou** o Animal Well (GPU 125 ms vs. ~145 ms de quadro na libmali, mesma ordem); FP16 (`RelaxedPrecision`) não mudou nada.
-  Vale como driver de diagnóstico e para programas que exigem Vulkan 1.1/WSI no G31.
-- A GPU do R36S vem limitada a **400 MHz** (`/sys/class/devfreq/ff400000.gpu/max_freq`; disponível até 600). 600 MHz deu −18% no
-  tempo de quadro, com o aparelho já a 82 °C. Gravar o máximo só durante o jogo e restaurar.
-- Custo medido: quad de tela cheia 320x180 com shader traduzido do Maxwell (25–34 amostras) = 8–22 ms; passe 1280x720 trivial = 38 ms.
-  No G31 o custo por pixel domina; reduzir resolução de passes grandes rende, reduzir passes pequenos quase não.
+- **System libmali** (`libmali-bifrost-g31-rxp0-gbm`, driver r13): Vulkan **1.0.108**, **no WSI extension** (neither
+  `VK_KHR_surface` nor `VK_KHR_display`), no timestamps (`timestampValidBits=0`), no BC, SPIR-V 1.0 only. It works anyway:
+  SPIR-V 1.3 downgraded to 1.0 (change the version, declare `SPV_KHR_storage_buffer_storage_class`/`SPV_KHR_shader_draw_parameters`,
+  remove unused GroupNonUniform* capabilities) and presentation by reading the frame into a KMS dumb buffer with page flip.
+  Implementation: Animal Well, `src/dmlinux/spv10.c`, `tools/spv10.py`, `front_linux.c` (DRM path).
+- **malisx2** (github.com/bmdhacks/malisx2, MIT; Vulkan driver over Arm's kbase, Mesa's compiler, no libmali): the aarch64
+  0.6.1 release runs on the R36S's G31 without installing anything (`VK_ICD_FILENAMES` pointing to its json). It gives Vulkan **1.1.368**,
+  `VK_KHR_display` + swapchain, **64-bit timestamps** (per-pass profiling starts working) and BC. Log warning: kbase without sync files.
+  It **did not speed up** Animal Well (GPU 125 ms vs. ~145 ms frame on libmali, same order); FP16 (`RelaxedPrecision`) changed nothing.
+  Useful as a diagnostic driver and for programs that require Vulkan 1.1/WSI on the G31.
+- The R36S's GPU comes capped at **400 MHz** (`/sys/class/devfreq/ff400000.gpu/max_freq`; up to 600 available). 600 MHz gave −18% in
+  frame time, with the device already at 82 °C. Write the maximum only during the game and restore.
+- Measured cost: a full-screen 320x180 quad with a shader translated from Maxwell (25-34 samples) = 8-22 ms; a trivial 1280x720 pass = 38 ms.
+  On the G31 per-pixel cost dominates; reducing the resolution of large passes pays off, reducing small passes barely does.

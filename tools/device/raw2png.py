@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Captura crua (kmsgrab, glReadPixels, fbdev) -> PNG, só com a biblioteca padrão.
+"""Raw capture (kmsgrab, glReadPixels, fbdev) -> PNG, standard library only.
 
-Uso: raw2png.py <arquivo> <largura>x<altura> [rgb|rgba|bgra|bgrx] [--flip] [saida.png]
-- rgb: 3 bytes por pixel (kmsgrab rgb24); rgba: 4 bytes (glReadPixels); bgra/bgrx: framebuffer DRM/fbdev.
-- --flip: inverte na vertical (glReadPixels lê de baixo para cima).
-Une rgb2png.py (Crypt Custodian/Aggelos) e rgba2png.py (Animal Well) dos ports de doster00.
+Usage: raw2png.py <file> <width>x<height> [rgb|rgba|bgra|bgrx] [--flip] [out.png]
+- rgb: 3 bytes per pixel (kmsgrab rgb24); rgba: 4 bytes (glReadPixels); bgra/bgrx: DRM/fbdev framebuffer.
+- --flip: flips vertically (glReadPixels reads bottom to top).
+Merges rgb2png.py (Crypt Custodian/Aggelos) and rgba2png.py (Animal Well) from doster00's ports.
 """
 import struct, sys, zlib
 
@@ -19,7 +19,7 @@ w, h = map(int, size.lower().split("x"))
 bpp = 3 if fmt == "rgb" else 4
 raw = open(src, "rb").read()
 if len(raw) < w * h * bpp:
-    sys.exit(f"{len(raw)} bytes; esperado {w * h * bpp} para {w}x{h} {fmt}")
+    sys.exit(f"{len(raw)} bytes; expected {w * h * bpp} for {w}x{h} {fmt}")
 rows = []
 for y in (range(h - 1, -1, -1) if flip else range(h)):
     line = raw[y * w * bpp:(y + 1) * w * bpp]

@@ -6,7 +6,7 @@ system's SDL mapping and HOTKEY is empty). Usage: exitwatch.py <game dir> [proce
 that folder, then sends it SIGTERM (SIGKILL 4 s later) when Select and Start are held together.
 Example in a launcher:  python3 exitwatch.py "$GAMEDIR" mygame.aarch64 &
 
-Origin: doster00 ports (Infinitevania, Raider Kid, Olija, Haiku...), generalized for tools/device. License: see CREDITOS.md.
+Origin: doster00 ports (Infinitevania, Raider Kid, Olija, Haiku...), generalized for tools/device. License: see CREDITS.md.
 """
 import os
 import select

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Funcoes comuns do Tailscale para dArkOS (sem TUN no kernel -> userspace).
+# Common Tailscale functions for dArkOS (no TUN in the kernel -> userspace).
 TSDIR=/roms/tools/tailscale
 SOCK=/run/tailscaled.sock
 TS="$TSDIR/bin/tailscale --socket=$SOCK"
@@ -25,6 +25,6 @@ ts_state() {  # Running / NeedsLogin / Stopped / Off
 ts_ip() { sudo $TS ip -4 2>/dev/null | head -1; }
 
 case "$1" in
-  daemon)  # usado pelo servico de boot
+  daemon)  # used by the boot service
     exec "$TSDIR/bin/tailscaled" --tun=userspace-networking --statedir="$TSDIR/state" --socket=$SOCK ;;
 esac

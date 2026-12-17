@@ -1,8 +1,8 @@
-# Sintoma ou limitação em uma frase
+# Symptom or limitation in one sentence
 
-- Escopo observado (aparelho, firmware, backend, build e data):
-- Como reconhecer (sintoma ou assinatura):
-- Teste que distingue essa causa de outra:
-- Resultado observado e implicação prática:
-- Limites e o que verificar antes de reutilizar:
-- Fonte (projeto, arquivo, experimento ou link):
+- Observed scope (device, firmware, backend, build and date):
+- How to recognize it (symptom or signature):
+- Test that tells this cause apart from another:
+- Observed result and practical implication:
+- Limits and what to verify before reusing:
+- Source (project, file, experiment or link):

@@ -1,8 +1,8 @@
 #!/bin/bash
-# apkport-env.sh: sonda do console e leitura de conf/apkport.ini. Usado com `source` pelo launcher.
-# Sozinho:  bash tools/apkport-env.sh --probe   (imprime CHAVE=valor)  |  --json
+# apkport-env.sh: console probe and conf/apkport.ini reader. Sourced by the launcher.
+# Standalone:  bash tools/apkport-env.sh --probe   (prints KEY=value)  |  --json
 
-cfg() {  # cfg <secao> <chave> <padrao>
+cfg() {  # cfg <section> <key> <default>
   local v
   v=$(awk -v s="[$1]" -v k="$2" '
     /^[ \t]*[#;]/ { next }
@@ -16,15 +16,15 @@ cfg() {  # cfg <secao> <chave> <padrao>
 }
 
 apkport_probe() {
-  # SoC pelo device-tree (rk3326 / rk3562 / rk3566 ...)
+  # SoC from the device tree (rk3326 / rk3562 / rk3566 ...)
   APKPORT_SOC=""
   if [ -r /proc/device-tree/compatible ]; then
     APKPORT_SOC=$(tr '\0' '\n' < /proc/device-tree/compatible | grep -o 'rk3[0-9][0-9]*[a-z]*' | head -1)
     [ -z "$APKPORT_SOC" ] && APKPORT_SOC=$(tr '\0' '\n' < /proc/device-tree/compatible | tail -1)
   fi
-  APKPORT_SOC=${APKPORT_SOC:-desconhecido}
+  APKPORT_SOC=${APKPORT_SOC:-unknown}
 
-  # painel fisico: primeiro modo do conector DRM ligado; senao o framebuffer
+  # physical panel: first mode of the connected DRM connector; otherwise the framebuffer
   APKPORT_PHYS=""
   local c
   for c in /sys/class/drm/card*-*; do
@@ -38,17 +38,17 @@ apkport_probe() {
   APKPORT_PHYS=${APKPORT_PHYS:-${DISPLAY_WIDTH:-640}x${DISPLAY_HEIGHT:-480}}
   local pw=${APKPORT_PHYS%x*} ph=${APKPORT_PHYS#*x}
 
-  # painel logico (como o jogo deve ver): o que o PortMaster informa, senao o fisico em paisagem
+  # logical panel (as the game should see it): what PortMaster reports, otherwise the physical one in landscape
   APKPORT_PANEL_W=${DISPLAY_WIDTH:-$pw}
   APKPORT_PANEL_H=${DISPLAY_HEIGHT:-$ph}
   APKPORT_PHYS_PORTRAIT=0
   [ "$ph" -gt "$pw" ] 2>/dev/null && APKPORT_PHYS_PORTRAIT=1
 
-  # userland 32 bits
+  # 32-bit userland
   APKPORT_ARMHF=0
   [ -e /lib/ld-linux-armhf.so.3 ] && APKPORT_ARMHF=1
 
-  # Mali do firmware (o maior libmali*.so real, nao link)
+  # firmware Mali (the largest real libmali*.so, not a link)
   APKPORT_MALI=""; APKPORT_MALI32=""
   local d f best=0 sz
   for d in /usr/lib/aarch64-linux-gnu /usr/lib64 /usr/lib /usr/local/lib/aarch64-linux-gnu /usr/local/lib; do
@@ -68,7 +68,7 @@ apkport_probe() {
     done
   done
 
-  # para testes/depuracao: forcar o que a sonda mediu
+  # for tests/debugging: force what the probe measured
   [ -n "$APKPORT_FORCE_MALI" ] && APKPORT_MALI=$APKPORT_FORCE_MALI
   if [ -n "$APKPORT_FORCE_PHYS" ]; then
     APKPORT_PHYS=$APKPORT_FORCE_PHYS; APKPORT_PHYS_PORTRAIT=0
@@ -94,7 +94,7 @@ apkport_load_config() {
   APKPORT_MALI_MODE=$(cfg display mali firmware)
   APKPORT_SYSTEM_LIBS=$(cfg display system_libs auto)
 
-  # painel vertical com jogo em paisagem: o SDL do sistema (firmware) e quem sabe girar
+  # portrait panel with a landscape game: the system (firmware) SDL is the one that knows how to rotate
   APKPORT_ROTATED=0
   case "$rot" in
     auto) [ "$APKPORT_PHYS_PORTRAIT" = 1 ] && APKPORT_ROTATED=1 ;;
@@ -108,7 +108,7 @@ apkport_load_config() {
   fi
   [ "$APKPORT_SYSTEM_LIBS" = auto ] && APKPORT_SYSTEM_LIBS=0
 
-  # qualidade automatica pela RAM / SoC
+  # automatic quality by RAM / SoC
   if [ "$APKPORT_QUALITY" = auto ]; then
     if [ "${APKPORT_RAM_MB:-2048}" -le 1100 ] || [ "$APKPORT_SOC" = rk3326 ]; then APKPORT_QUALITY=low
     elif [ "${APKPORT_RAM_MB:-2048}" -le 2100 ]; then APKPORT_QUALITY=medium
@@ -117,7 +117,7 @@ apkport_load_config() {
 
   [ "$w" = auto ] && w=$APKPORT_PANEL_W
   [ "$h" = auto ] && h=$APKPORT_PANEL_H
-  # escala -> tamanho par, no minimo 1/4 do painel
+  # scale -> even size, at least 1/4 of the panel
   set -- $(awk -v w="$w" -v h="$h" -v s="$s" 'BEGIN {
     if (s + 0 <= 0) s = 1; if (s > 1) s = 1; if (s < 0.25) s = 0.25
     rw = int(w * s / 2 + 0.5) * 2; rh = int(h * s / 2 + 0.5) * 2
@@ -128,10 +128,10 @@ apkport_load_config() {
          APKPORT_PANEL_W APKPORT_PANEL_H
 }
 
-# Monta em tmpfs (o cartao exFAT nao aceita links) a pasta de libs efetiva:
-#  - libs/ do port, menos o que deve vir do sistema;
-#  - o libMali embutido trocado pelo Mali do firmware (display.mali=firmware);
-#  - glibc/SDL2/ALSA embutidos escondidos quando display.system_libs=1 (painel vertical).
+# Builds the effective libs folder in tmpfs (the exFAT card does not support links):
+#  - the port's libs/, minus what must come from the system;
+#  - the bundled libMali replaced by the firmware Mali (display.mali=firmware);
+#  - bundled glibc/SDL2/ALSA hidden when display.system_libs=1 (portrait panel).
 apkport_libs() {
   APKPORT_LIBDIR="/tmp/apkport.@@PORTNAME@@.$$"
   rm -rf "$APKPORT_LIBDIR"; mkdir -p "$APKPORT_LIBDIR" || return 0
@@ -154,8 +154,8 @@ apkport_libs() {
       ln -sf "$f" "$APKPORT_LIBDIR/$b"
     done
   done
-  [ "$swapped" = 1 ] && echo "[apkport] libMali embutido trocado por $APKPORT_MALI"
-  [ -n "$hidden" ] && echo "[apkport] usando do sistema em vez das embutidas:$hidden"
+  [ "$swapped" = 1 ] && echo "[apkport] bundled libMali replaced by $APKPORT_MALI"
+  [ -n "$hidden" ] && echo "[apkport] using the system ones instead of the bundled:$hidden"
   export LD_LIBRARY_PATH="$APKPORT_LIBDIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
   export APKPORT_LIBDIR
 }

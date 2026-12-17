@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Triagem de pacotes de Nintendo Switch para ports (Python 3.8+, sem dependências).
+"""Triage of Nintendo Switch packages for ports (Python 3.8+, no dependencies).
 
-Só lê. Não decifra nada: NCA cifrado é recusado. Os módulos (ExeFS: main, sdk, main.npdm)
-precisam vir de um dump do console do próprio usuário (ver tools/switch/README.md).
+Read-only. Decrypts nothing: an encrypted NCA is refused. The modules (ExeFS: main, sdk, main.npdm)
+must come from a dump of the user's own console (see tools/switch/README.md).
 
-  swpkg.py nsp   <arquivo.nsp> [--hash]     lista PFS0 e confere NCAs contra o .cnmt.xml
-  swpkg.py exefs <pasta-exefs>              NPDM (título, pilha, serviços) + resumo de cada NSO
-  swpkg.py nso   <arquivo-nso> [--imports] [--out pasta]
-                                            cabeçalho, build-id, BSS, MOD0, imports por namespace;
-                                            --out grava text/ro/data descomprimidos
-  Todos aceitam --json.
+  swpkg.py nsp   <file.nsp> [--hash]        lists PFS0 and checks NCAs against the .cnmt.xml
+  swpkg.py exefs <exefs-folder>             NPDM (title, stack, services) + summary of each NSO
+  swpkg.py nso   <nso-file> [--imports] [--out folder]
+                                            header, build-id, BSS, MOD0, imports by namespace;
+                                            --out writes the decompressed text/ro/data
+  All accept --json.
 """
 
 import argparse
@@ -29,10 +29,10 @@ def read_pfs0(path):
     with open(path, "rb") as f:
         head = f.read(16)
         if head[:4] != b"PFS0":
-            raise SystemExit(f"{path}: não é PFS0 (magic {head[:4]!r})")
+            raise SystemExit(f"{path}: not a PFS0 (magic {head[:4]!r})")
         count, strsize = struct.unpack_from("<II", head, 4)
         table = f.read(count * 24)
-        strings = f.read(strsize) + b"\0"  # o \0 final pode faltar (Gunbrella NSZ)
+        strings = f.read(strsize) + b"\0"  # the final \0 may be missing (Gunbrella NSZ)
         data_start = 16 + count * 24 + strsize
         files = []
         for i in range(count):
@@ -85,8 +85,8 @@ def cmd_nsp(args):
         out["contents"] = contents
     if args.hash:
         out["sha256"] = sha256_range(args.file, 0, out["bytes"])
-    # NCA do NSP é sempre cifrado no cabeçalho: só avisamos.
-    out["note"] = ("NCAs são cifrados; esta ferramenta não decifra. Use o ExeFS de um dump do próprio console.")
+    # An NSP's NCA always has an encrypted header: we only warn.
+    out["note"] = ("NCAs are encrypted; this tool does not decrypt. Use the ExeFS from a dump of your own console.")
     if args.json:
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return
@@ -95,15 +95,15 @@ def cmd_nsp(args):
         print(f"  {f['size']:>12}  {f['name']}")
     if "cnmt" in out:
         m = out["cnmt"]
-        print(f"cnmt: {m['Type']} {m['Id']} v{m['Version']} (base {m['ApplicationId'] or 'ele mesmo'}), "
-              f"sistema mín. {m['RequiredSystemVersion']}, geração de chave {m['KeyGenerationMin'] or '?'}")
+        print(f"cnmt: {m['Type']} {m['Id']} v{m['Version']} (base {m['ApplicationId'] or 'itself'}), "
+              f"min. system {m['RequiredSystemVersion']}, key generation {m['KeyGenerationMin'] or '?'}")
         for c in out["contents"]:
-            st = "ausente" if not c["present"] else ("tamanho ok" if c.get("size_ok") else "TAMANHO DIFERENTE")
+            st = "missing" if not c["present"] else ("size ok" if c.get("size_ok") else "SIZE DIFFERS")
             if "hash_ok" in c:
-                st += ", sha256 ok" if c["hash_ok"] else ", SHA256 DIFERENTE"
+                st += ", sha256 ok" if c["hash_ok"] else ", SHA256 DIFFERS"
             print(f"  {c['type']:<16} {c['id']}  {st}")
     if "sha256" in out:
-        print(f"sha256 do NSP: {out['sha256']}")
+        print(f"NSP sha256: {out['sha256']}")
     print(out["note"])
 
 
@@ -146,8 +146,8 @@ def parse_nso(path, want_segments=True):
     raw = Path(path).read_bytes()
     if raw[:4] != b"NSO0":
         if raw[:4] in (b"NCA3", b"NCA2") or raw[0x200:0x204] in (b"NCA3", b"NCA2"):
-            raise SystemExit(f"{path}: é NCA, não NSO")
-        raise SystemExit(f"{path}: não é NSO (magic {raw[:4]!r}); se veio de NCA, está cifrado")
+            raise SystemExit(f"{path}: is an NCA, not an NSO")
+        raise SystemExit(f"{path}: not an NSO (magic {raw[:4]!r}); if it came from an NCA, it is encrypted")
     flags = struct.unpack_from("<I", raw, 0xC)[0]
     segs = {}
     for idx, (name, hoff, foff) in enumerate((("text", 0x10, 0x60), ("ro", 0x20, 0x64), ("data", 0x30, 0x68))):
@@ -173,10 +173,10 @@ def parse_nso(path, want_segments=True):
                 except ImportError as exc:
                     raise SystemExit("NSO com ZBIC: instale zbic no ambiente Python usado para executar a ferramenta") from exc
                 if not blob.startswith(b"ZBIC"):
-                    raise ValueError(f"{path}: segmento {name} sem assinatura ZBIC")
+                    raise ValueError(f"{path}: segment {name} without ZBIC signature")
                 data[name] = zbic.decompress(blob)
                 if len(data[name]) != s["size"]:
-                    raise ValueError(f"{path}: tamanho inválido no segmento ZBIC {name}")
+                    raise ValueError(f"{path}: invalid size in ZBIC segment {name}")
             else:
                 data[name] = lz4_block(blob, s["size"]) if s["compressed"] else blob[:s["size"]]
             s["hash_ok"] = hashlib.sha256(data[name]).hexdigest() == s["hash"] if s["check_hash"] else None
@@ -191,11 +191,11 @@ def parse_nso(path, want_segments=True):
             info["mod0"] = {"at": mod0, "dynamic": mod0 + rel[0], "bss_start": mod0 + rel[1],
                             "bss_end": mod0 + rel[2], "eh_frame_hdr": mod0 + rel[3]}
         ro = data["ro"]
-        # Caminho do módulo costuma estar no início do .rodata (u32 0 + u32 len + texto).
+        # The module path is usually at the start of .rodata (u32 0 + u32 len + text).
         if len(ro) > 8:
             ln = struct.unpack_from("<I", ro, 4)[0]
             path = ro[8:8 + ln].split(b"\0")[0] if 0 < ln < 0x200 else b""
-            if len(path) > 3 and all(32 <= c < 127 for c in path):   # nem todo NSO traz o caminho legível aqui
+            if len(path) > 3 and all(32 <= c < 127 for c in path):   # not every NSO has a readable path here
                 info["module_path"] = path.decode("ascii")
         info["symbols"] = read_dynsym(ro, dynstr_off, dynstr_size, dynsym_off, dynsym_size)
         info["_segments"] = data
@@ -242,19 +242,19 @@ def nso_summary(info, show_imports=False):
     segs = info["segments"]
     lines = [f"{info['file']}  build-id {info['build_id']}"]
     if info.get("module_path"):
-        lines.append(f"  módulo: {info['module_path']}")
+        lines.append(f"  module: {info['module_path']}")
     for n in ("text", "ro", "data"):
         s = segs[n]
-        hk = {True: "hash ok", False: "HASH DIFERENTE", None: "sem hash"}[s.get("hash_ok")]
-        codec = ("zbic" if s["zbic"] else "lz4") if s["compressed"] else "cru"
+        hk = {True: "hash ok", False: "HASH DIFFERS", None: "no hash"}[s.get("hash_ok")]
+        codec = ("zbic" if s["zbic"] else "lz4") if s["compressed"] else "raw"
         lines.append(f"  .{n:<4} mem 0x{s['mem_off']:08x} {s['size']/2**20:8.2f} MiB  ({codec}, {hk})")
-    lines.append(f"  .bss            {info['bss']/2**20:8.2f} MiB   imagem total {info.get('vm_size', 0)/2**20:.1f} MiB")
+    lines.append(f"  .bss            {info['bss']/2**20:8.2f} MiB   total image {info.get('vm_size', 0)/2**20:.1f} MiB")
     m = info.get("mod0")
     lines.append(f"  MOD0 em 0x{m['at']:x}: dynamic 0x{m['dynamic']:x}, bss 0x{m['bss_start']:x}-0x{m['bss_end']:x}"
-                 if m else "  MOD0 não encontrado (rtld/sdk antigos ou NSO incomum)")
+                 if m else "  MOD0 not found (old rtld/sdk or an unusual NSO)")
     sym = info.get("symbols", {})
     imp, exp = sym.get("imports", []), sym.get("exports", [])
-    lines.append(f"  símbolos: {len(imp)} importados, {len(exp)} exportados")
+    lines.append(f"  symbols: {len(imp)} imported, {len(exp)} exported")
     for ns, c in Counter(namespace(s) for s in imp).most_common(25):
         lines.append(f"    imp {c:5}  {ns}")
     if show_imports:
@@ -285,7 +285,7 @@ def cmd_nso(args):
 def parse_npdm(path):
     b = Path(path).read_bytes()
     if b[:4] != b"META":
-        raise SystemExit(f"{path}: não é NPDM")
+        raise SystemExit(f"{path}: not an NPDM")
     flags, prio, core = b[0xC], b[0xE], b[0xF]
     stack = struct.unpack_from("<I", b, 0x1C)[0]
     name = b[0x20:0x30].split(b"\0")[0].decode("utf-8", "replace")
@@ -303,7 +303,7 @@ def parse_npdm(path):
             services.append(("+" if ctrl & 0x80 else "") + sac[i + 1:i + 1 + ln].decode("ascii", "replace"))
             i += 1 + ln
         out["services"] = services
-    # Address space: 0=32b, 1=36b, 2=32b sem reserva, 3=39b
+    # Address space: 0=32b, 1=36b, 2=32b without reserved region, 3=39b
     return out
 
 
@@ -326,22 +326,22 @@ def cmd_exefs(args):
         return
     if "npdm" in res:
         n = res["npdm"]
-        print(f"NPDM: {n['name']} {n.get('program_id','?')} 64 bits={n['is64']} espaço de endereços={n['address_space']}"
-              f" pilha principal={n['main_stack']//1024} KiB prio={n['main_thread_priority']} núcleo={n['default_core']}")
+        print(f"NPDM: {n['name']} {n.get('program_id','?')} 64-bit={n['is64']} address space={n['address_space']}"
+              f" main stack={n['main_stack']//1024} KiB prio={n['main_thread_priority']} core={n['default_core']}")
         if n.get("services"):
-            print(f"  serviços ({len(n['services'])}): " + " ".join(n["services"]))
+            print(f"  services ({len(n['services'])}): " + " ".join(n["services"]))
     total = 0
     for m in mods:
         print(nso_summary(m)); total += m.get("vm_size", 0)
-    print(f"Imagem de todos os módulos (text+ro+data+bss): {total/2**20:.1f} MiB")
-    # Quem resolve os imports do main? Exports do sdk/subsdk.
+    print(f"Image of all modules (text+ro+data+bss): {total/2**20:.1f} MiB")
+    # Who resolves main's imports? The sdk/subsdk exports.
     exported = set()
     for m in mods:
         exported.update(m["symbols"]["exports"])
     for m in mods:
         miss = [s for s in m["symbols"]["imports"] if s not in exported]
         if miss:
-            print(f"  {Path(m['file']).name}: {len(miss)} imports sem dono nos módulos (o host precisa fornecer)")
+            print(f"  {Path(m['file']).name}: {len(miss)} imports with no owner among the modules (the host must provide them)")
             for ns, c in Counter(namespace(s) for s in miss).most_common(15):
                 print(f"    {c:5}  {ns}")
 

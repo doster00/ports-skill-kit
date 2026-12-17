@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Gera o catálogo de shaders GLSL ES 3.20 do carregador NextOS/T2 a partir dos .NVN (saída do GLSLC do NVN)
-que guardam o fonte original no bloco de depuração (#MSDB SOURCE_FILE/INCLUDED_FILE).
+"""Generates the NextOS/T2 loader's GLSL ES 3.20 shader catalog from .NVN files (NVN GLSLC output)
+that keep the original source in the debug block (#MSDB SOURCE_FILE/INCLUDED_FILE).
 
-Ideia (vale para qualquer jogo Switch com .NVN/.bnsh compilados com depuração):
-  1. o .NVN traz controle (0x850 B no SDK 8.x) + código Maxwell; a identidade em tempo de execução é
-     sha256(código) + sha256(controle), o mesmo contrato do nvn_megaman_shader_match do T2;
-  2. o fonte do jogo já é GLSL (430 no NVN) com macros de plataforma num include (aqui Include_Switch.console):
-     basta trocar esse include por um equivalente GLSL ES, pré-processar (cpp) e validar (glslangValidator);
-  3. locais de atributo e samplers usados vêm do #var do assembly NVvp/NVfp (o GLSLC escolhe ATTRn por conta
-     própria; o motor do jogo usa a reflexão, então o host tem de repetir os mesmos locais).
+Idea (valid for any Switch game with .NVN/.bnsh compiled with debugging):
+  1. the .NVN carries control data (0x850 B in SDK 8.x) + Maxwell code; the runtime identity is
+     sha256(code) + sha256(control), the same contract as the T2's nvn_megaman_shader_match;
+  2. the game source is already GLSL (430 on NVN) with platform macros in an include (here Include_Switch.console):
+     just swap that include for a GLSL ES equivalent, preprocess (cpp) and validate (glslangValidator);
+  3. the attribute locations and samplers used come from the #var lines of the NVvp/NVfp assembly (GLSLC picks ATTRn on
+     its own; the game engine uses reflection, so the host must reproduce the same locations).
 
-Uso (no Windows; chama cpp/glslangValidator no WSL):
-  python -I nvn_glslc_to_gles.py <pasta .NVN> <include de plataforma GLES> <nome do include original>
-        <saída: nvn_shader_sources.h> [--fixups arquivo.py] [--work pasta]
-Gera também <work>/<programa>.vert|.frag para conferência e <work>/report.json."""
+Usage (on Windows; calls cpp/glslangValidator on WSL):
+  python -I nvn_glslc_to_gles.py <.NVN folder> <GLES platform include> <original include name>
+        <output: nvn_shader_sources.h> [--fixups file.py] [--work folder]
+Also writes <work>/<program>.vert|.frag for checking and <work>/report.json."""
 import argparse, glob, hashlib, json, os, re, struct, subprocess, sys
 
 MSDB = re.compile(rb'#MSDB: \(([^:()]+):(\d+):(\d+):(SOURCE_FILE|INCLUDED_FILE)\)"')
@@ -30,21 +30,21 @@ def cstring(d, i):
             e = d[i + 1]; i += 2
             out += {0x6e: b'\n', 0x72: b'', 0x74: b'\t', 0x22: b'"', 0x5c: b'\\'}.get(e, bytes([0x5c, e])); continue
         out.append(c); i += 1
-    raise ValueError('string sem fim')
+    raise ValueError('unterminated string')
 
 
 def glslc_gpu_code(d):
-    """Controle e código da seção GPU_CODE do contêiner GLSLC (medido no SDK 8.2: cabeçalho de seção a 0x90,
-    deslocamentos relativos ao início da seção em +0x30..+0x3c: controle, tamanho do controle, tamanho do código,
-    deslocamento do código)."""
+    """Control data and code of the GPU_CODE section of the GLSLC container (measured on SDK 8.2: section header at 0x90,
+    offsets relative to the section start at +0x30..+0x3c: control, control size, code size,
+    code offset)."""
     if struct.unpack_from('<I', d, 0)[0] != GLSLC_MAGIC: return None
     sec_size, sec_off = struct.unpack_from('<2I', d, 0x90)
     ctl_rel, ctl_size, code_size, code_rel = struct.unpack_from('<4I', d, 0xc0)
     ctl = d[sec_off + ctl_rel: sec_off + ctl_rel + ctl_size]
     code = d[sec_off + code_rel: sec_off + code_rel + code_size]
-    if struct.unpack_from('<I', ctl, 0)[0] != CONTROL_MAGIC: raise ValueError('controle sem magic')
-    if struct.unpack_from('<I', ctl, 0x20)[0] != ctl_size: raise ValueError('tamanho do controle diverge')
-    if struct.unpack_from('<I', ctl, 0x704)[0] != code_size: raise ValueError('tamanho do código diverge')
+    if struct.unpack_from('<I', ctl, 0)[0] != CONTROL_MAGIC: raise ValueError('control data without magic')
+    if struct.unpack_from('<I', ctl, 0x20)[0] != ctl_size: raise ValueError('control size mismatch')
+    if struct.unpack_from('<I', ctl, 0x704)[0] != code_size: raise ValueError('code size mismatch')
     return ctl, code
 
 
@@ -78,7 +78,7 @@ def inline(text, incs, platform_name, platform_text, seen=()):
         name = m.group(1)
         if name == platform_name: return platform_text
         if name in incs and name not in seen: return inline(incs[name], incs, platform_name, platform_text, seen + (name,))
-        return '// include ausente: ' + name   # só aparece em ramos de outras plataformas
+        return '// include missing: ' + name   # only appears in other platforms' branches
     return re.sub(r'^[ \t]*#[ \t]*include[ \t]+"([^"]+)"[ \t]*$', rep, text, flags=re.M)
 
 
@@ -86,8 +86,8 @@ WORK = None
 
 
 def wsl(script):
-    """Roda o script no WSL a partir de um arquivo .sh com LF (o wsl.exe repassa a linha a outro shell e
-    expandiria $variáveis de um bash -c em linha: armadilha registrada em entries/armadilhas-windows-wsl.md)."""
+    """Runs the script on WSL from a .sh file with LF (wsl.exe hands the line to another shell and
+    would expand $variables of an inline bash -c: pitfall recorded in entries/windows-wsl-pitfalls.md)."""
     path = os.path.join(WORK, '_wsl.sh')
     open(path, 'w', newline='\n').write('#!/bin/bash\n' + script + '\n')
     return subprocess.run(['wsl.exe', '-d', 'Ubuntu-26.04', 'bash', winpath_to_wsl(path)], capture_output=True,
@@ -123,7 +123,7 @@ def main():
         main_src, incs = sources(d)
         gc = glslc_gpu_code(d)
         if not main_src or not gc:
-            progs.append({'name': name, 'skipped': 'sem fonte embutido' if gc else 'contêiner cifrado/desconhecido'}); continue
+            progs.append({'name': name, 'skipped': 'no embedded source' if gc else 'encrypted/unknown container'}); continue
         kind, asm = nvasm(d)
         stage = 0 if kind == 'vp' else 1
         attrs, samplers = parse_vars(asm)
@@ -134,7 +134,7 @@ def main():
         progs.append({'name': name, 'stage': stage, 'attrs': attrs, 'samplers': samplers,
                       'control_size': len(ctl), 'code_size': len(code),
                       'control_hash': hashlib.sha256(ctl).hexdigest(), 'code_hash': hashlib.sha256(code).hexdigest()})
-    # cpp em lote no WSL (sem includes do sistema, sem macros pré-definidas, sem marcas de linha)
+    # batch cpp on WSL (no system includes, no predefined macros, no line markers)
     w = winpath_to_wsl(work)
     r = wsl(f'cd "{w}" && for f in pre/*.glsl; do cpp -P -undef -nostdinc -x c "$f" -o "out/$(basename "$f")" 2>>cpp.err || echo "CPP_FAIL $f"; done')
     if 'CPP_FAIL' in r.stdout: sys.exit(r.stdout + open(os.path.join(work, 'cpp.err')).read())
@@ -148,7 +148,7 @@ def main():
         text = '#version 320 es\nprecision highp float;\nprecision highp int;\n' + body + '\n'
         p['gles'] = text
         open(os.path.join(work, p['name'] + ('.vert' if p['stage'] == 0 else '.frag')), 'w', newline='\n').write(text)
-    # validação: cada estágio sozinho e cada par VS/PS de mesma permutação ligado (-l)
+    # validation: each stage alone and each VS/PS pair of the same permutation linked (-l)
     r = wsl(f'cd "{w}" && for f in *.vert *.frag; do glslangValidator "$f" >/dev/null || echo "GLSL_FAIL $f"; done; '
             f'for v in *VS*.vert; do f=$(echo "$v" | sed "s/VS/PS/;s/\\.vert$/.frag/"); [ -f "$f" ] && '
             f'{{ glslangValidator -l "$v" "$f" >/dev/null || echo "LINK_FAIL $v $f"; }}; done; true')
@@ -156,16 +156,16 @@ def main():
     for l in fails[:6]:
         fn = l.split()[1]
         print(l); print(wsl(f'cd "{w}" && glslangValidator {" ".join(l.split()[1:])} | head -12').stdout)
-    # cabeçalho no contrato do T2 (shaders_stub/nvn_shader_sources.h)
+    # header in the T2's contract (shaders_stub/nvn_shader_sources.h)
     ok = [p for p in progs if 'gles' in p]
-    h = ['/* GERADO por nvn_glslc_to_gles.py (tools/switch-nvn). Não editar à mão.',
-         ' * Fonte: o próprio fonte GLSL do jogo embutido nos .NVN (#MSDB), com o include de plataforma trocado por',
-         ' * ' + os.path.basename(a.platform) + '. Identidade: sha256 de código e controle (0x850). */',
+    h = ['/* GENERATED by nvn_glslc_to_gles.py. Do not edit by hand.',
+         ' * Source: the game\'s own GLSL source embedded in the .NVN files (#MSDB), with the platform include replaced by',
+         ' * ' + os.path.basename(a.platform) + '. Identity: sha256 of code and control data (0x850). */',
          '#include <stddef.h>', '#include <stdint.h>', '#define ZERO_ZX_SHADER_PACKAGES 1', '#define ZERO_SHADER_VARYING_SLOTS 8',
          '#ifndef MOMO_SHADERS', '#define MOMO_SHADERS 1', '#endif', '#define TL2_SHADER_CATALOGUE 1',
          f'#define TL2_SHADER_COUNT {len(ok) + 1}',
          'static const struct {const char *original,*gles;unsigned stage;} nvn_shader_sources[]={',
-         '{"(reservado)",NULL,1},']
+         '{"(reserved)",NULL,1},']
     for p in ok: h.append('{"' + p['name'] + '",\n' + c_string(p['gles']) + ',' + str(p['stage']) + '},')
     h += ['};',
           'struct mm_shader_uniform {const char *name;unsigned stage,binding,offset,size,components,word_boolean,word_int,word_array;};',
@@ -179,7 +179,7 @@ def main():
           ' struct mm_shader_uniform uniforms[64];struct mm_shader_sampler samplers[8];struct mm_shader_attribute attributes[16];',
           '};',
           'static const struct mm_shader_binding nvn_megaman_shader_bindings[]={',
-          '{.sha256="0",.error="reservado",.code_size=0,.control_size=0},']
+          '{.sha256="0",.error="reserved",.code_size=0,.control_size=0},']
     hx = lambda s: '{' + ','.join('0x' + s[i:i + 2] for i in range(0, 64, 2)) + '}'
     for p in ok:
         sm = ','.join(f'{{.name="{n}",.stage=1,.binding=14,.offset={o}}}' for n, o in p['samplers'])
@@ -195,7 +195,7 @@ def main():
            'maior_fonte': max((len(p['gles']), p['name']) for p in ok) if ok else None,
            'indices': {i + 1: p['name'] for i, p in enumerate(ok)}}
     json.dump(rep, open(os.path.join(work, 'report.json'), 'w'), indent=1)
-    print(f"{len(ok)} gerados, {len(fails)} falhas de validação, pulados: {len(rep['pulados'])}; maior fonte {rep['maior_fonte']}")
+    print(f"{len(ok)} generated, {len(fails)} validation failures, skipped: {len(rep['pulados'])}; largest source {rep['maior_fonte']}")
     return 1 if fails else 0
 
 

@@ -1,8 +1,8 @@
-// cp15fix.so (armhf, LD_PRELOAD): kernels arm64 sem CONFIG_ARMV8_DEPRECATED (ex.: Arch-R 3.2.0)
-// dão SIGILL nas barreiras CP15 do ARMv6 (mcr p15,0,Rt,c7,c10,5/4 e c7,c5,4). Este calço trata o
-// SIGILL antes de qualquer outro tratador: troca a barreira pela equivalente ARMv7 (dmb/dsb/isb) no
-// próprio código e continua. Outras instruções seguem para o tratador do programa (ex.: Mono).
-// doster00, 14/12/2026. Domínio público / CC0.
+// cp15fix.so (armhf, LD_PRELOAD): arm64 kernels without CONFIG_ARMV8_DEPRECATED (e.g. Arch-R 3.2.0)
+// raise SIGILL on the ARMv6 CP15 barriers (mcr p15,0,Rt,c7,c10,5/4 and c7,c5,4). This shim handles
+// SIGILL before any other handler: it swaps the barrier for the equivalent ARMv7 one (dmb/dsb/isb) in
+// the code itself and continues. Other instructions go to the program's handler (e.g. Mono).
+// doster00, 2026-12-14. Public domain / CC0.
 #define _GNU_SOURCE
 #include <dlfcn.h>
 #include <signal.h>
@@ -59,16 +59,16 @@ static void on_sigill(int sig, siginfo_t *si, void *uc_) {
         if (thumb) patch((void *)pc, thm[k], 4);
         else if ((w >> 28) == 0xE) patch((void *)pc, &arm[k], 4);
         uc->uc_mcontext.arm_pc = pc + 4;
-        if (logged < 3) { logged++; say("[cp15fix] barreira CP15 trocada em "); hex(pc); say(" instr "); hex(w); say("\n"); }
+        if (logged < 3) { logged++; say("[cp15fix] CP15 barrier replaced at "); hex(pc); say(" instr "); hex(w); say("\n"); }
         return;
     }
-    say("[cp15fix] SIGILL nao tratado em "); hex(pc); say(thumb ? " (thumb) instr " : " instr "); hex(w); say("\n");
+    say("[cp15fix] unhandled SIGILL at "); hex(pc); say(thumb ? " (thumb) instr " : " instr "); hex(w); say("\n");
     if (have_next) {
         if (next_act.sa_flags & SA_SIGINFO) { if (next_act.sa_sigaction) next_act.sa_sigaction(sig, si, uc_); return; }
         if (next_act.sa_handler != SIG_DFL && next_act.sa_handler != SIG_IGN) { next_act.sa_handler(sig); return; }
     }
     struct sigaction d; memset(&d, 0, sizeof d); d.sa_handler = SIG_DFL;
-    real_sigaction(SIGILL, &d, NULL);   // volta a instrução e morre com SIGILL
+    real_sigaction(SIGILL, &d, NULL);   // retries the instruction and dies with SIGILL
 }
 
 static void init(void) {

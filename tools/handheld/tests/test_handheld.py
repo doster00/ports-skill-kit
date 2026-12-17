@@ -81,7 +81,7 @@ class Reports(unittest.TestCase):
     @unittest.skipUnless(sys.platform == "linux", "Linux profile check")
     def test_missing_perf_reports_explicit_error(self):
         with mock.patch.object(h.shutil, "which", return_value=None):
-            with self.assertRaisesRegex(ValueError, "perf ausente"):
+            with self.assertRaisesRegex(ValueError, "perf is missing"):
                 h.profile(type("Args", (), {})())
 
     @unittest.skipUnless(sys.platform == "linux", "Linux profile check")
@@ -95,7 +95,7 @@ class Reports(unittest.TestCase):
                         "frequency": 49, "call_graph": "none", "seconds": 1})()
             before = h.read("/proc/sys/kernel/perf_event_paranoid")
             with mock.patch.object(h.shutil, "which", return_value=str(fake)):
-                with self.assertRaisesRegex(ValueError, "perf falhou"):
+                with self.assertRaisesRegex(ValueError, "perf failed"):
                     h.profile(args)
             self.assertEqual(h.read("/proc/sys/kernel/perf_event_paranoid"), before)
             meta = json.loads((Path(args.out) / "metadata.json").read_text())

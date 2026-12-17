@@ -1,11 +1,11 @@
-# EGL init failed (0x3000) em RK3562 com port feito para R36S
+# EGL init failed (0x3000) on RK3562 with a port made for the R36S
 
-- Escopo: libmali g52-g29p1 (RK3562: RG43H/V, RG52), ports XBE recomp do R36S: Red Dead Revolver (nov/2026) e
-  NFS Carbon (`nfsc-carbon`, 01/12/2026: mesma lib, mesmo bloco no launcher, 30 fps no RG43H).
-- Reconhecer: `EGL init failed (0x3000)` ou EGL_NO_DISPLAY sem erro; o jogo faz DRM/GBM próprio e chama `eglGetDisplay(gbm_device)`.
-- Causa: a libmali do R36S só tem GBM; a do RK3562 tem X11+Wayland+GBM e, sem `DEFAULT_DISPLAY` na config dela,
-  cai no winsys "linux". A variável de ambiente `DEFAULT_DISPLAY=gbm` **não** funciona.
-- Correção: `libEGL.so.1` própria (NEEDED libMali.so) que troca `eglGetDisplay` por `eglGetPlatformDisplay(EGL_PLATFORM_GBM_KHR)`;
-  o launcher põe a pasta no `LD_LIBRARY_PATH` só quando `gpuinfo` diz G52. Confirmado no RG43H pelo usuário.
-- Relacionado: port de terceiros com `libMali.so` embutido que cai em EGL → usar a libmali do firmware (`display.mali = firmware` no apkport).
-- Fonte: memória `rdr-revolver-rk3562`; fonte do shim no WSL `~/rdrfix/eglfix.c`.
+- Scope: libmali g52-g29p1 (RK3562: RG43H/V, RG52), R36S XBE recomp ports: Red Dead Revolver (Nov 2026) and
+  NFS Carbon (`nfsc-carbon`, 2026-12-01: same lib, same launcher block, 30 fps on the RG43H).
+- Recognize: `EGL init failed (0x3000)` or EGL_NO_DISPLAY with no error; the game does its own DRM/GBM and calls `eglGetDisplay(gbm_device)`.
+- Cause: the R36S libmali only has GBM; the RK3562 one has X11+Wayland+GBM and, without `DEFAULT_DISPLAY` in its config,
+  falls back to the "linux" winsys. The `DEFAULT_DISPLAY=gbm` environment variable does **not** work.
+- Fix: own `libEGL.so.1` (NEEDED libMali.so) that replaces `eglGetDisplay` with `eglGetPlatformDisplay(EGL_PLATFORM_GBM_KHR)`;
+  the launcher puts the folder in `LD_LIBRARY_PATH` only when `gpuinfo` says G52. Confirmed on the RG43H by the user.
+- Related: a third-party port with an embedded `libMali.so` that falls into EGL → use the firmware's libmali (`display.mali = firmware` in apkport).
+- Source: memory `rdr-revolver-rk3562`; shim source in WSL `~/rdrfix/eglfix.c`.

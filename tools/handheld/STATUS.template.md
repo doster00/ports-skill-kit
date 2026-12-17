@@ -1,18 +1,18 @@
-# Estado do projeto
+# Project state
 
-- Atualizado em:
-- Objetivo e critério de conclusão:
-- Projeto / branch / commit:
-- Aparelho físico, revisão e firmware:
-- Backend, binário executado e SHA256/build-id:
-- Cena/save, aquecimento, duração e configuração:
-- Último resultado confirmado:
-- Evidências (caminhos de logs, capturas e summary.json):
-- Hipóteses descartadas (teste/configuração que as descarta):
-- Bloqueio atual:
-- Próximo teste e resultados que distinguiriam as hipóteses:
-- Arquivos alterados e reversão:
-- Validação: local / aparelho / visual / áudio / controle / saves:
-- Limitações e itens não testados:
+- Updated on:
+- Goal and completion criterion:
+- Project / branch / commit:
+- Physical device, revision and firmware:
+- Backend, executed binary and SHA256/build-id:
+- Scene/save, warm-up, duration and configuration:
+- Last confirmed result:
+- Evidence (paths to logs, captures and summary.json):
+- Discarded hypotheses (the test/configuration that rules them out):
+- Current blocker:
+- Next test and the results that would tell the hypotheses apart:
+- Changed files and how to revert:
+- Validation: local / device / visual / audio / controls / saves:
+- Limitations and untested items:
 
-Mantenha este arquivo curto. Mova experimentos antigos para um histórico indexado; não substitua evidência por lembranças da conversa.
+Keep this file short. Move old experiments to an indexed history; do not replace evidence with recollections of the conversation.

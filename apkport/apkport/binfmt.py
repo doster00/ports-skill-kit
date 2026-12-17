@@ -1,4 +1,4 @@
-"""Leitores binarios minimos (so stdlib): AndroidManifest (AXML), ELF e IFF do GameMaker."""
+"""Minimal binary readers (stdlib only): AndroidManifest (AXML), ELF and GameMaker IFF."""
 import re
 import struct
 
@@ -25,7 +25,7 @@ def _pool_strings(buf, off):
         p = off + sstart + so
         try:
             if utf8:
-                for _ in range(2):          # tamanho em chars, depois em bytes
+                for _ in range(2):          # size in chars, then in bytes
                     n = buf[p]; p += 1
                     if n & 0x80:
                         n = ((n & 0x7F) << 8) | buf[p]; p += 1
@@ -41,7 +41,7 @@ def _pool_strings(buf, off):
 
 
 def parse_axml(buf):
-    """Devolve lista de (tag, {attr: valor}) do manifesto binario. [] se nao for AXML."""
+    """Return a list of (tag, {attr: value}) from the binary manifest. [] if it is not AXML."""
     if len(buf) < 8 or struct.unpack_from("<H", buf, 0)[0] != 0x0003:
         return []
     strings, resmap, elems = [], [], []
@@ -127,7 +127,7 @@ MACHINES = {0xB7: "aarch64", 0x28: "arm", 0x3E: "x86_64", 0x03: "x86"}
 
 
 def parse_elf(buf, want_symbols=True, max_syms=400000):
-    """Resumo de um ELF: arquitetura, DT_NEEDED, simbolos importados/exportados de interesse."""
+    """ELF summary: architecture, DT_NEEDED, imported/exported symbols of interest."""
     info = {"elf": False}
     if buf[:4] != b"\x7fELF" or len(buf) < 64:
         return info
@@ -200,7 +200,7 @@ def max_glibc(buf):
 
 # ------------------------------------------------- GameMaker game.droid ----
 def gamemaker_chunks(stream):
-    """Le os cabecalhos FORM do game.droid/data.win. Devolve {nome: tamanho}."""
+    """Read the FORM headers of game.droid/data.win. Returns {name: size}."""
     head = stream.read(8)
     if len(head) < 8 or head[:4] != b"FORM":
         return {}

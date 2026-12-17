@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""NSZ -> NSP (descomprime NCZ em NCA), sem chaves.
+"""NSZ -> NSP (decompresses NCZ into NCA), without keys.
 
-Formato NCZ (nsz): os primeiros 0x4000 bytes são o NCA original (cabeçalho cifrado, intocado); em 0x4000 vem
-"NCZSECTN" + tabela de seções (offset, tamanho, tipo de cifra, chave AES e contador CTR de cada seção) e, depois,
-os dados das seções JÁ DECIFRADOS, comprimidos em zstd (fluxo único ou "NCZBLOCK"). Para refazer o NCA basta
-descomprimir e recifrar cada seção com a chave/contador que o próprio NCZ guarda. Nenhuma chave do console é usada aqui;
-o NSP resultante continua cifrado e segue para o extrator com as chaves do usuário.
+NCZ format (nsz): the first 0x4000 bytes are the original NCA (encrypted header, untouched); at 0x4000 comes
+"NCZSECTN" + a section table (offset, size, cipher type, AES key and CTR counter of each section) and then
+the ALREADY DECRYPTED section data, compressed with zstd (single stream or "NCZBLOCK"). To rebuild the NCA it is enough to
+decompress and re-encrypt each section with the key/counter the NCZ itself stores. No console key is used here;
+the resulting NSP stays encrypted and goes to the extractor with the user's own keys.
 
-Uso (Python 3.14+ por compression.zstd; precisa de `cryptography`):
-  python3 -I nsz2nsp.py <entrada.nsz> <saida.nsp>
-Confira o resultado com: swpkg.py nsp <saida.nsp> --hash  (SHA-256 de cada NCA contra o .cnmt.xml)
-Saída = dados do jogo: nunca distribuir.
+Usage (Python 3.14+ for compression.zstd; needs `cryptography`):
+  python3 -I nsz2nsp.py <input.nsz> <output.nsp>
+Check the result with: swpkg.py nsp <output.nsp> --hash  (SHA-256 of each NCA against the .cnmt.xml)
+Output = game data: never distribute.
 """
 
 import struct
@@ -18,16 +18,16 @@ import sys
 from compression import zstd
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
-CHUNK = 1 << 22  # múltiplo de 16
+CHUNK = 1 << 22  # multiple of 16
 
 
 def read_pfs0(f):
     head = f.read(16)
     if head[:4] != b"PFS0":
-        raise SystemExit("não é PFS0")
+        raise SystemExit("not a PFS0")
     count, strsize = struct.unpack_from("<II", head, 4)
     table = f.read(count * 24)
-    # Alguns empacotadores (Gunbrella NSZ) não deixam o \0 final dentro de strsize.
+    # Some packers (Gunbrella NSZ) do not leave the final \0 inside strsize.
     strings = f.read(strsize) + b"\0"
     base = 16 + count * 24 + strsize
     out = []
@@ -43,11 +43,11 @@ class Sections:
         self.secs = secs  # (offset, size, ctype, key, ctr)
 
     def encrypt(self, pos, data):
-        """data em texto claro na posição absoluta pos do NCA -> bytes como no NCA."""
+        """plaintext data at absolute position pos of the NCA -> bytes as stored in the NCA."""
         out = bytearray(data)
         end = pos + len(data)
         for off, size, ctype, key, ctr in self.secs:
-            if ctype not in (3, 4):  # 1 = sem cifra; 3 = CTR; 4 = BKTR (CTR, como faz o nsz)
+            if ctype not in (3, 4):  # 1 = no cipher; 3 = CTR; 4 = BKTR (CTR, as nsz does)
                 continue
             a, b = max(pos, off), min(end, off + size)
             if a >= b:
@@ -63,12 +63,12 @@ class Sections:
 
 
 def ncz_to_nca(src, off, size, dst):
-    """Escreve o NCA em dst (arquivo aberto) e devolve o tamanho."""
+    """Writes the NCA to dst (open file) and returns its size."""
     src.seek(off)
     dst.write(src.read(0x4000))
     hdr = src.read(16)
     if hdr[:8] != b"NCZSECTN":
-        raise SystemExit("NCZ sem NCZSECTN")
+        raise SystemExit("NCZ without NCZSECTN")
     (n,) = struct.unpack_from("<Q", hdr, 8)
     secs = []
     for _ in range(n):
@@ -89,7 +89,7 @@ def ncz_to_nca(src, off, size, dst):
             want = min(bsz, remaining)
             data = blk if cs >= want else zstd.decompress(blk)
             if len(data) != want:
-                raise SystemExit(f"bloco com {len(data)} bytes, esperado {want}")
+                raise SystemExit(f"block with {len(data)} bytes, expected {want}")
             dst.write(sec.encrypt(pos, data))
             pos += want
             remaining -= want
@@ -128,7 +128,7 @@ def main():
         strtab += bytes((-hdr_len) % 0x20)
         hdr_len = 16 + 24 * len(files) + len(strtab)
         with open(outp, "w+b") as dst:
-            dst.write(bytes(hdr_len))  # cabeçalho reescrito no fim
+            dst.write(bytes(hdr_len))  # header rewritten at the end
             entries, noff = [], 0
             for (name, off, size), new in zip(files, names):
                 start = dst.tell()
